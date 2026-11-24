@@ -46,7 +46,7 @@
           <text class="stat-card__label">访客数</text>
           <view class="stat-card__dot"></view>
         </view>
-        <text class="stat-card__num">{{ visitOverviewData.todayUvCount }}</text>
+        <text class="stat-card__num">{{ visitSummary.todayUv }}</text>
       </view>
       <view class="stat-card">
         <image class="stat-card__icon" src="/static/icons/pv.svg" mode="aspectFit" />
@@ -54,7 +54,7 @@
           <text class="stat-card__label">浏览量</text>
           <view class="stat-card__dot"></view>
         </view>
-        <text class="stat-card__num">{{ visitOverviewData.todayPvCount }}</text>
+        <text class="stat-card__num">{{ visitSummary.todayPv }}</text>
       </view>
     </view>
 
@@ -101,7 +101,7 @@ import { useThemeStore, useUserStore } from "@/store";
 import { useNavigation } from "@/composables/useNavigation";
 import { workMenuGroups, type WorkMenuItem } from "@/config/work-menu";
 import { isMenuAllowed } from "@/utils/permission";
-import LogAPI, { type VisitOverview, type VisitTrend } from "@/api/log";
+import AnalyticsAPI, { type VisitSummary, type VisitTrend } from "@/api/analytics";
 import NoticeAPI, { type NoticeItem } from "@/api/notice";
 
 definePage({
@@ -124,11 +124,17 @@ const trendDays = ref(7);
 
 const swiperList = ref(["https://www.youlai.tech/storage/youlai/bg02.png"]);
 
-// 访问概览数据
-const visitOverviewData = ref<VisitOverview>({
-  todayUvCount: 0,
-  todayPvCount: 0,
-} as VisitOverview);
+// 访问汇总数据
+const visitSummary = ref<VisitSummary>({
+  todayUv: 0,
+  yesterdayUv: 0,
+  totalUv: 0,
+  todayPv: 0,
+  yesterdayPv: 0,
+  totalPv: 0,
+  uvGrowthRate: null,
+  pvGrowthRate: null,
+});
 
 // 公告列表：只取前两条拼成滚动文案
 const noticeList = ref<NoticeItem[]>([]);
@@ -219,11 +225,11 @@ onScopeDispose(() => {
 });
 
 /**
- * 加载首页访问概览
+ * 加载首页访问汇总
  */
-function loadVisitOverviewData() {
-  LogAPI.getVisitOverview()
-    .then((data) => (visitOverviewData.value = data))
+function loadVisitSummary() {
+  AnalyticsAPI.getVisitSummary()
+    .then((data) => (visitSummary.value = data))
     .catch(() => {});
 }
 
@@ -236,13 +242,14 @@ async function loadVisitTrendData() {
     .subtract(trendDays.value - 1, "day")
     .format("YYYY-MM-DD");
   try {
-    const data: VisitTrend = await LogAPI.getVisitTrend({ startDate, endDate });
+    const data: VisitTrend = await AnalyticsAPI.getVisitTrend({ startDate, endDate });
+    const points = data.points || [];
     chartData.value = JSON.parse(
       JSON.stringify({
-        categories: (data.dates || []).map((d) => dayjs(d).format("MM-DD")),
+        categories: points.map((point) => dayjs(point.date).format("MM-DD")),
         series: [
-          { name: "访客数", data: data.uvList || [] },
-          { name: "浏览量", data: data.pvList || [] },
+          { name: "访客数", data: points.map((point) => point.uv) },
+          { name: "浏览量", data: points.map((point) => point.pv) },
         ],
       }),
     );
@@ -296,7 +303,7 @@ function switchRange(value: number) {
 onShow(() => {
   pageVisible = true;
   loadNoticeData();
-  loadVisitOverviewData();
+  loadVisitSummary();
   loadVisitTrendData();
 });
 onHide(() => {
