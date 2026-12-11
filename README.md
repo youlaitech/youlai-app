@@ -58,7 +58,7 @@
 | H5 预览 | [https://app.youlai.tech](https://app.youlai.tech) |
 | 官方文档 | [https://www.youlai.tech/docs/app/](https://www.youlai.tech/docs/app/) |
 | PC 管理端 | [https://admin.youlai.tech](https://admin.youlai.tech) |
-| Apifox 接口文档 | [https://www.apifox.cn/apidoc/shared-195e783f-4d85-4235-a038-eec696de4ea5](https://www.apifox.cn/apidoc/shared-195e783f-4d85-4235-a038-eec696de4ea5) |
+| 在线接口文档 | [https://api.youlai.tech/doc.html](https://api.youlai.tech/doc.html) |
 
 默认账号：`admin` / `123456`
 

@@ -100,7 +100,7 @@ export const workMenuGroups: WorkMenuGroup[] = [
         kind: "link",
         icon: "/static/icons/api.svg",
         title: "接口",
-        url: "https://youlai.apifox.cn/",
+        url: "https://api.youlai.tech/doc.html",
         perm: "",
       },
       {
