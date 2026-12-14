@@ -57,8 +57,8 @@ importers:
         specifier: ^0.19.15
         version: 0.19.17(postcss@8.5.32)(rollup@4.62.2)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3))
       '@wot-ui/ui':
-        specifier: ^2.2.0
-        version: 2.3.2(vue@3.5.40(typescript@5.9.3))
+        specifier: ^2.5.1
+        version: 2.5.1(vue@3.5.40(typescript@5.9.3))
       dayjs:
         specifier: ^1.11.13
         version: 1.11.21
@@ -2407,8 +2407,8 @@ packages:
   '@vueuse/shared@9.13.0':
     resolution: {integrity: sha512-UrnhU+Cnufu4S6JLCPZnkWh0WwZGUp72ktOF2DFptMlOs3TOdVv8xJN53zhHGARmVOsz5KqOls09+J1NR6sBKw==}
 
-  '@wot-ui/ui@2.3.2':
-    resolution: {integrity: sha512-voPLlAsSh9mWASqYXXiYMSp8Rc9aZ3HBEYh7kAuxrADtbwtL+D+gbofUL5hd2SnSIbRVaweVD5Bb+MicZ6jIlw==}
+  '@wot-ui/ui@2.5.1':
+    resolution: {integrity: sha512-dqTR5Ztx1FaXHj/AEiYLAGtqcNARamZSAY7uqY0Vi7Votx04aL0S0Ye50ipqOmCWT/kvcxqAwJiy7+Jn7dumQg==}
     engines: {HBuilderX: ^3.8.7}
     peerDependencies:
       vue: '>=3.2.47'
@@ -7780,7 +7780,7 @@ snapshots:
       - '@vue/composition-api'
       - vue
 
-  '@wot-ui/ui@2.3.2(vue@3.5.40(typescript@5.9.3))':
+  '@wot-ui/ui@2.5.1(vue@3.5.40(typescript@5.9.3))':
     dependencies:
       vue: 3.5.40(typescript@5.9.3)
 

@@ -1,6 +1,6 @@
 {
   "name": "youlai-app",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "engines": {
     "node": ">=22.12.0"
@@ -91,7 +91,7 @@
     "@dcloudio/uni-mp-xhs": "3.0.0-4020420240722002",
     "@dcloudio/uni-quickapp-webview": "3.0.0-4020420240722002",
     "@uni-helper/uni-use": "^0.19.15",
-    "@wot-ui/ui": "^2.2.0",
+    "@wot-ui/ui": "^2.5.1",
     "dayjs": "^1.11.13",
     "pinia": "^2.3.1",
     "vue": "^3.5.22"
