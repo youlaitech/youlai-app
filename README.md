@@ -21,7 +21,7 @@
 [![在线预览](https://img.shields.io/badge/在线预览-2D8CF0?style=for-the-badge\&logo=google-chrome\&logoColor=white)](https://app.youlai.tech)
 [![项目文档](https://img.shields.io/badge/项目文档-8B5CF6?style=for-the-badge\&logo=gitbook\&logoColor=white)](https://www.youlai.tech/docs/app/)
 [![配套后端](https://img.shields.io/badge/配套后端-19BE6B?style=for-the-badge)](https://www.youlai.tech/docs/server/)
-[![PC 管理端](https://img.shields.io/badge/PC%20管理端-00B4D8?style=for-the-badge)](https://www.youlai.tech/docs/web/)
+[![PC 管理端](https://img.shields.io/badge/PC%20管理端-00B4D8?style=for-the-badge)](https://www.youlai.tech/docs/element/)
 
 </div>
 
