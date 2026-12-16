@@ -55,15 +55,15 @@ const emit = defineEmits<{
 
 <style lang="scss" scoped>
 .menu-section {
-  padding: 28rpx;
+  padding: 24rpx;
   background: var(--color-bg-card);
-  border-radius: 32rpx;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
 
   &__title {
     display: block;
-    margin-bottom: 18rpx;
-    font-size: 26rpx;
+    margin-bottom: 12rpx;
+    font-size: 28rpx;
     font-weight: 600;
     color: var(--color-text);
   }
@@ -75,9 +75,9 @@ const emit = defineEmits<{
 
 .menu-row {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   align-items: center;
-  padding: 24rpx 20rpx;
+  padding: 20rpx 12rpx;
   background: transparent;
 }
 
@@ -90,9 +90,9 @@ const emit = defineEmits<{
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 22rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--radius-tile);
 
   &--primary {
     background: var(--color-primary-alpha-15);
@@ -122,14 +122,14 @@ const emit = defineEmits<{
 
 .menu-row__title {
   display: block;
-  font-size: 26rpx;
-  font-weight: 500;
+  font-size: 28rpx;
+  font-weight: 600;
   color: var(--color-text);
 }
 
 .menu-row__desc {
   display: block;
-  margin-top: 8rpx;
+  margin-top: 6rpx;
   font-size: 22rpx;
   color: var(--color-text-secondary);
 }

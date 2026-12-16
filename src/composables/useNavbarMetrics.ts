@@ -38,6 +38,8 @@ export interface NavbarMetrics {
   capsuleRightGapPx: ComputedRef<number>;
   /** 胶囊宽度（px） */
   capsuleWidthPx: ComputedRef<number>;
+  /** 胶囊底边坐标（px） */
+  capsuleBottomPx: ComputedRef<number>;
 }
 
 // 微信胶囊读取失败时的兜底尺寸（px）：87×32 为默认胶囊，上下与右侧留 10，顶部偏移 6
@@ -75,7 +77,7 @@ export function useNavbarMetrics(options: NavbarMetricsOptions = {}): NavbarMetr
     const capsule = capsuleRect.value;
     if (capsule && capsule.height > 0 && capsule.top > 0) {
       // 胶囊上下留白相等，内容区包含胶囊与两侧留白
-      const spaceHeight = capsule.top - statusBarHeight.value;
+      const spaceHeight = Math.max(capsule.top - statusBarHeight.value, 0);
       return capsule.height + spaceHeight * 2;
     }
     // #endif
@@ -113,12 +115,29 @@ export function useNavbarMetrics(options: NavbarMetricsOptions = {}): NavbarMetr
     return 0;
   });
 
+  const capsuleBottomPx = computed(() => {
+    // #ifdef MP-WEIXIN
+    if (capsuleRect.value) {
+      return capsuleRect.value.bottom;
+    }
+    // #endif
+    return 0;
+  });
+
   // #ifdef MP-WEIXIN
   /**
    * 检查胶囊尺寸与位置是否有效
    */
   const isValidCapsuleRect = (rect: ReturnType<typeof uni.getMenuButtonBoundingClientRect>) => {
     return !!rect && rect.width > 0 && rect.height > 0 && rect.top > 0 && rect.right > 0;
+  };
+
+  /**
+   * 状态栏高度缺失时按胶囊顶部偏移反推，避免导航栏高度被放大
+   */
+  const syncStatusBarHeightFromCapsule = () => {
+    if (statusBarHeight.value > 0 || !capsuleRect.value) return;
+    statusBarHeight.value = Math.max(capsuleRect.value.top - FALLBACK_CAPSULE.topOffset, 0);
   };
 
   /**
@@ -153,6 +172,7 @@ export function useNavbarMetrics(options: NavbarMetricsOptions = {}): NavbarMetr
           bottom: rect.bottom,
           left: rect.left,
         };
+        syncStatusBarHeightFromCapsule();
         return;
       }
 
@@ -201,5 +221,6 @@ export function useNavbarMetrics(options: NavbarMetricsOptions = {}): NavbarMetr
     capsuleLeftPx,
     capsuleRightGapPx,
     capsuleWidthPx,
+    capsuleBottomPx,
   };
 }

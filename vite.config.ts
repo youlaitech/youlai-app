@@ -78,7 +78,9 @@ export default defineConfig(async ({ mode }: ConfigEnv): Promise<UserConfig> => 
     },
     esbuild: isProd
       ? {
-          drop: ["console", "debugger"],
+          // 保留 error/warn，便于定位生产运行时异常
+          drop: ["debugger"],
+          pure: ["console.log", "console.info", "console.debug", "console.trace"],
         }
       : undefined,
     optimizeDeps: {

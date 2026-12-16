@@ -29,9 +29,9 @@
     </view>
 
     <!-- 通知公告 -->
-    <view class="notice-bar m-24rpx" @click="handleNoticeClick">
+    <view class="notice-bar" @click="handleNoticeClick">
       <view class="notice-bar__icon">
-        <wd-icon name="check" size="32rpx" color="var(--color-success)" />
+        <wd-icon name="notification" size="32rpx" color="var(--color-primary)" />
       </view>
       <view class="notice-bar__content">
         <text class="notice-bar__text">{{ noticeText || "暂无通知公告" }}</text>
@@ -44,7 +44,9 @@
         <image class="stat-card__icon" src="/static/icons/uv.svg" mode="aspectFit" />
         <view class="stat-card__header">
           <text class="stat-card__label">访客数</text>
-          <view class="stat-card__dot"></view>
+          <text class="stat-card__trend" :class="growthTone(visitSummary.uvGrowthRate)">
+            {{ formatGrowthRate(visitSummary.uvGrowthRate, visitSummary.yesterdayUv) }}
+          </text>
         </view>
         <text class="stat-card__num">{{ visitSummary.todayUv }}</text>
       </view>
@@ -52,14 +54,16 @@
         <image class="stat-card__icon" src="/static/icons/pv.svg" mode="aspectFit" />
         <view class="stat-card__header">
           <text class="stat-card__label">浏览量</text>
-          <view class="stat-card__dot"></view>
+          <text class="stat-card__trend" :class="growthTone(visitSummary.pvGrowthRate)">
+            {{ formatGrowthRate(visitSummary.pvGrowthRate, visitSummary.yesterdayPv) }}
+          </text>
         </view>
         <text class="stat-card__num">{{ visitSummary.todayPv }}</text>
       </view>
     </view>
 
     <!-- 访问趋势图表 -->
-    <view class="chart-wrapper m-24rpx">
+    <view class="chart-wrapper">
       <view class="chart-wrapper__header">
         <text class="chart-wrapper__title">访问趋势</text>
         <view class="segment-control">
@@ -182,6 +186,23 @@ const chartOpts = computed(() => ({
     },
   },
 }));
+
+/**
+ * 格式化环比增长率，昨日无数据时回退为昨日值
+ */
+function formatGrowthRate(rate: number | null, yesterday: number): string {
+  if (rate === null || !Number.isFinite(rate)) return `昨日 ${yesterday}`;
+  const percent = rate * 100;
+  return `${percent >= 0 ? "+" : ""}${percent.toFixed(1)}%`;
+}
+
+/**
+ * 返回增长率对应的语义样式
+ */
+function growthTone(rate: number | null): string {
+  if (rate === null || !Number.isFinite(rate) || rate === 0) return "is-flat";
+  return rate > 0 ? "is-up" : "is-down";
+}
 
 /**
  * 仅登录后加载首页通知，忽略旧会话结果
@@ -332,23 +353,23 @@ onHide(() => {
 .home__stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16rpx;
-  margin: 24rpx;
+  gap: 20rpx;
+  margin: 24rpx var(--page-gutter);
 }
 
 .chart-wrapper {
   box-sizing: border-box;
+  margin: 24rpx var(--page-gutter);
   overflow: hidden;
   background: var(--color-bg-card);
-  border: 1rpx solid var(--color-border);
-  border-radius: 16rpx;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
 
   &__canvas {
     box-sizing: border-box;
     width: 100%;
     height: 600rpx;
-    padding: 0 20rpx;
+    padding: 0 16rpx;
   }
 
   &__header {
@@ -356,11 +377,11 @@ onHide(() => {
     gap: 24rpx;
     align-items: center;
     justify-content: space-between;
-    padding: 24rpx 20rpx;
+    padding: 28rpx 24rpx 8rpx;
   }
 
   &__title {
-    font-size: 28rpx;
+    font-size: 32rpx;
     font-weight: 600;
     color: var(--color-text);
   }
@@ -392,13 +413,13 @@ onHide(() => {
 .quick-nav-card {
   position: relative;
   z-index: var(--z-sticky);
-  padding: 12rpx 8rpx;
-  margin: 24rpx;
+  padding: 16rpx 8rpx;
+  margin: 24rpx var(--page-gutter);
   margin-top: -120rpx;
   overflow: hidden;
   background: var(--color-bg-card);
-  border-radius: 24rpx;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-md);
   /* 网格项背景交给卡片本身，避免 wot 深色模式默认黑底 */
   --wot-grid-item-bg: transparent;
 
@@ -406,28 +427,31 @@ onHide(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20rpx 8rpx;
+    padding: 16rpx 8rpx 20rpx;
   }
 
   &__icon {
-    width: 56rpx;
-    height: 56rpx;
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 18rpx;
+    box-shadow: var(--shadow-sm);
   }
 
   &__label {
-    margin-top: 12rpx;
-    font-size: 22rpx;
-    color: var(--color-text-secondary);
+    margin-top: 14rpx;
+    font-size: 24rpx;
+    font-weight: 500;
+    color: var(--color-text);
   }
 }
 
 .notice-bar {
   display: flex;
   align-items: center;
-  padding: 24rpx 24rpx 24rpx 20rpx;
+  padding: 24rpx;
+  margin: 24rpx var(--page-gutter);
   background: var(--color-bg-card);
-  border: 1rpx solid var(--color-border);
-  border-radius: 16rpx;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
 
   &__icon {
@@ -435,11 +459,11 @@ onHide(() => {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 48rpx;
-    height: 48rpx;
+    width: 52rpx;
+    height: 52rpx;
     margin-right: 16rpx;
-    background: var(--color-success-light);
-    border-radius: 12rpx;
+    background: var(--color-primary-soft);
+    border-radius: 16rpx;
   }
 
   &__content {
@@ -463,24 +487,22 @@ onHide(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 24rpx 20rpx;
+  padding: 28rpx 24rpx;
   overflow: hidden;
   background: var(--color-bg-card);
-  border: 1rpx solid var(--color-border);
-  border-radius: 16rpx;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
-  /* 数字与圆点统一取 --accent，访客数用 --uv 换成绿色 */
+  /* 数字统一取 --accent，访客数用 --uv 换成绿色 */
   --accent: var(--color-primary);
-  --accent-glow: rgba(77, 128, 240, 0.3);
 
   &--uv {
     --accent: var(--color-success);
-    --accent-glow: rgba(52, 209, 157, 0.35);
   }
 
   &__header {
     position: relative;
     display: flex;
+    gap: 12rpx;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 16rpx;
@@ -492,6 +514,21 @@ onHide(() => {
     color: var(--color-text-secondary);
   }
 
+  &__trend {
+    flex-shrink: 0;
+    font-size: 22rpx;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+
+    &.is-up {
+      color: var(--color-success);
+    }
+
+    &.is-down {
+      color: var(--color-danger);
+    }
+  }
+
   &__icon {
     position: absolute;
     right: 4px;
@@ -501,18 +538,11 @@ onHide(() => {
     opacity: 0.25;
   }
 
-  &__dot {
-    width: 12rpx;
-    height: 12rpx;
-    background: var(--accent);
-    border-radius: 50%;
-    box-shadow: 0 0 10rpx var(--accent-glow);
-  }
-
   &__num {
     position: relative;
-    font-size: 48rpx;
+    font-size: 52rpx;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
     color: var(--accent);
     letter-spacing: -1rpx;

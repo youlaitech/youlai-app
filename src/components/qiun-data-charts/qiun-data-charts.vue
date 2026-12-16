@@ -570,7 +570,7 @@ export default {
       this.type2d = false;
     } else {
       this.type2d = true;
-      this.pixel = windowInfo.pixelRatio;
+      this.pixel = Number.isFinite(windowInfo.pixelRatio) ? windowInfo.pixelRatio : 1;
     }
     // #endif
     //非微信小程序端强制关闭canvas2d模式

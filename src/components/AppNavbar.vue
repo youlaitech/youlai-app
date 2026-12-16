@@ -22,7 +22,7 @@
         <slot name="left" />
       </view>
 
-      <view class="app-navbar__center">
+      <view class="app-navbar__center" :style="{ top: centerTopPx + 'px' }">
         <text v-if="title" class="app-navbar__title" :style="{ color: titleColor }">
           {{ title }}
         </text>
@@ -88,6 +88,7 @@ const navbar = useNavbarMetrics({ contentHeightPx: props.contentHeightPx });
 const statusBarHeight = computed(() => navbar.statusBarHeight.value);
 const resolvedContentHeightPx = computed(() => navbar.contentHeightPx.value);
 const totalHeightPx = computed(() => navbar.totalHeightPx.value);
+const centerTopPx = computed(() => statusBarHeight.value + resolvedContentHeightPx.value / 2);
 
 const capsuleSpaceWidth = computed(() => {
   let width = 0;
@@ -191,7 +192,6 @@ export default {
 
 .app-navbar__center {
   position: absolute;
-  top: 50%;
   left: 50%;
   display: flex;
   align-items: center;
@@ -205,6 +205,7 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 32rpx;
+  font-weight: 600;
   color: var(--color-text);
   white-space: nowrap;
 }

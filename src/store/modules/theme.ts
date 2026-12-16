@@ -66,6 +66,7 @@ export const useThemeStore = defineStore("theme", () => {
     uni.setNavigationBarColor({
       frontColor: themeMode.value === "light" ? "#000000" : "#ffffff",
       backgroundColor: themeMode.value === "light" ? "#ffffff" : "#1f2937",
+      fail: () => {},
     });
   };
 

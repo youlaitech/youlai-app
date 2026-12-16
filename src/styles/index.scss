@@ -39,11 +39,11 @@ body {
 .page {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 16rpx 32rpx 0;
+  padding: 16rpx var(--page-gutter) 0;
   background-color: var(--color-bg-page);
   // wd-card 默认带横向与底部外边距：页面 gutter 已提供横向留白，这里只保留底部间距
   --wot-card-margin-horizontal: 0;
-  --wot-card-margin-bottom: 16rpx;
+  --wot-card-margin-bottom: 24rpx;
 }
 
 .page--tabbar {

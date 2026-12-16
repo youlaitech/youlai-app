@@ -37,17 +37,16 @@ const emit = defineEmits<{
   z-index: var(--z-sticky);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20rpx;
-  margin-top: 24rpx;
+  gap: 16rpx;
 }
 
 .quick-card {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   align-items: center;
-  padding: 28rpx 24rpx;
+  padding: 24rpx 20rpx;
   background: var(--color-bg-card);
-  border-radius: 24rpx;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
 }
 
@@ -60,9 +59,9 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 22rpx;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: var(--radius-tile);
 
   &--primary {
     background: var(--color-primary-soft);
@@ -83,7 +82,7 @@ const emit = defineEmits<{
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--color-text);
   white-space: nowrap;
@@ -91,11 +90,11 @@ const emit = defineEmits<{
 
 .quick-card__desc {
   display: block;
-  margin-top: 8rpx;
+  margin-top: 6rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 22rpx;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }

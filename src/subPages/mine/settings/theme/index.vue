@@ -126,8 +126,14 @@ definePage({
   style: { navigationBarTitleText: "主题设置" },
 });
 
-const { isDark, themeColorOptions, toggleThemeMode, setThemeColor, selectedThemeColor } =
-  useTheme();
+const {
+  isDark,
+  themeColorOptions,
+  setThemeMode,
+  toggleThemeMode,
+  setThemeColor,
+  selectedThemeColor,
+} = useTheme();
 
 const toast = useToast();
 const { confirm } = useDialog();
@@ -176,6 +182,7 @@ const applyCustomColor = () => {
 const handleResetTheme = async () => {
   try {
     await confirm({ title: "确认重置", msg: "确定要重置为默认主题吗？", headerImage: "warning" });
+    setThemeMode("light");
     setThemeColor(themeColorOptions[0]);
     customColor.value = themeColorOptions[0].primary;
     toast.success("已重置为默认主题");

@@ -14,6 +14,13 @@ page {
   --z-mask: 1;
   --z-content: 2;
 
+  // 布局尺度：卡片、宫格与页面保持统一节奏
+  --radius-card: 24rpx;
+  --radius-tile: 22rpx;
+  --page-gutter: 32rpx;
+  --card-padding: 28rpx;
+  --section-gap: 24rpx;
+
   // 语义色取 Arco 色板基色，-light 为配套的 90% 白浅底
   --color-primary: #165dff;
   // 主色柔和底：跟随主题色，由 app-provider 按所选主色注入 rgba

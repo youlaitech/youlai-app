@@ -5,15 +5,16 @@
     <view class="official-card__logo">
       <image class="official-card__logo-img" src="/static/images/logo.png" mode="aspectFit" />
     </view>
-    <view class="official-card__body">
-      <view class="official-card__title-row">
+    <view class="official-card__content">
+      <view class="official-card__heading">
         <text class="official-card__title">关注有来技术</text>
-        <wd-tag type="success" variant="plain" custom-class="official-card__tag">官方社区</wd-tag>
+        <text class="official-card__tag">官方社区</text>
       </view>
       <text class="official-card__desc">开源更新、实战内容、交流群入口，统一在这里查看</text>
-    </view>
-    <view class="official-card__arrow">
-      <wd-icon name="right" size="16" color="var(--color-text-secondary)" />
+      <view class="official-card__cta">
+        <text>立即查看</text>
+        <wd-icon name="right" size="12" color="var(--color-primary)" />
+      </view>
     </view>
   </view>
 </template>
@@ -30,14 +31,15 @@ const emit = defineEmits<{
 <style lang="scss" scoped>
 .official-card {
   position: relative;
+  box-sizing: border-box;
   display: flex;
-  gap: 24rpx;
+  gap: 20rpx;
   align-items: center;
-  padding: 36rpx;
+  padding: 24rpx 28rpx;
   overflow: hidden;
-  background: transparent;
-  border-radius: 32rpx;
-  box-shadow: var(--shadow-md);
+  background: var(--color-bg-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .official-card__bg {
@@ -62,8 +64,8 @@ const emit = defineEmits<{
   background: linear-gradient(
     90deg,
     var(--color-media-mask) 0%,
-    var(--color-media-mask-light) 55%,
-    var(--color-media-mask) 100%
+    var(--color-media-mask) 55%,
+    var(--color-media-mask-light) 100%
   );
 }
 
@@ -71,12 +73,13 @@ const emit = defineEmits<{
   position: relative;
   z-index: var(--z-content);
   box-sizing: border-box;
-  width: 84rpx;
-  height: 84rpx;
-  padding: 10rpx;
+  flex-shrink: 0;
+  width: 72rpx;
+  height: 72rpx;
+  padding: 8rpx;
   background: var(--color-bg-card-alpha-95);
   border: 1rpx solid var(--color-border-glass);
-  border-radius: 20rpx;
+  border-radius: 18rpx;
   box-shadow: var(--shadow-sm);
 }
 
@@ -85,58 +88,58 @@ const emit = defineEmits<{
   height: 100%;
 }
 
-.official-card__body {
+.official-card__content {
   position: relative;
   z-index: var(--z-content);
   flex: 1;
   min-width: 0;
 }
 
-.official-card__arrow {
-  position: relative;
-  z-index: var(--z-content);
+.official-card__heading {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
   align-items: center;
-  justify-content: center;
-  width: 44rpx;
-  height: 44rpx;
-  background: var(--color-glass);
-  border-radius: 999rpx;
-}
-
-.official-card__title-row {
-  display: flex;
-  gap: 16rpx;
-  align-items: center;
-  margin-top: 14rpx;
+  margin-bottom: 6rpx;
 }
 
 .official-card__title {
-  flex-shrink: 0;
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.35;
   color: var(--color-text);
-  letter-spacing: 0.4rpx;
 }
 
-/* wd-tag 外层是自定义组件节点，压掉其行高避免与标题错位 */
 .official-card__tag {
-  display: flex;
   flex-shrink: 0;
-  align-items: center;
-  line-height: 1;
+  padding: 2rpx 10rpx;
+  font-size: 20rpx;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-success);
+  background: var(--color-success-light);
+  border-radius: 999rpx;
 }
 
 .official-card__desc {
   display: -webkit-box;
-  margin-top: 10rpx;
   overflow: hidden;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font-size: 24rpx;
-  line-height: 1.55;
+  font-size: 22rpx;
+  line-height: 1.45;
   color: var(--color-text-secondary);
   -webkit-box-orient: vertical;
+}
+
+.official-card__cta {
+  display: inline-flex;
+  gap: 4rpx;
+  align-items: center;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-primary);
 }
 </style>

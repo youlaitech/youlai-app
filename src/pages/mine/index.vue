@@ -1,19 +1,7 @@
 <template>
   <view class="mine">
-    <view class="mine__hero" :style="{ paddingTop: `${navbar.totalHeightPx.value}px` }">
+    <view class="mine__hero" :style="{ paddingTop: `${heroTopPaddingPx}px` }">
       <view class="mine__hero-bg" :style="{ background: heroGradient }" />
-
-      <app-navbar
-        :background="isScrolled ? heroGradient : 'transparent'"
-        title-color="var(--color-text-inverse)"
-        icon-color="var(--color-text-inverse)"
-        :show-back="false"
-        :placeholder="false"
-      >
-        <template #center>
-          <text class="mine__navbar-title">个人中心</text>
-        </template>
-      </app-navbar>
 
       <view class="mine__hero-content">
         <profile-card
@@ -26,20 +14,20 @@
           @login="navigateToLogin"
           @scan="scanForLogin"
         />
-
-        <view class="mine__community">
-          <official-account-card @open="navigateToOfficialAccount" />
-        </view>
-
-        <quick-actions
-          v-if="isAuthenticated"
-          @profile="navigateToProfile"
-          @account="navigateToAccountSecurity"
-        />
       </view>
     </view>
 
     <view class="mine__body">
+      <view class="mine__community">
+        <official-account-card @open="navigateToOfficialAccount" />
+      </view>
+
+      <quick-actions
+        v-if="isAuthenticated"
+        @profile="navigateToProfile"
+        @account="navigateToAccountSecurity"
+      />
+
       <menu-section title="系统工具" :items="toolMenuItems" @select="handleMenuSelect" />
       <menu-section title="帮助与支持" :items="helpMenuItems" @select="handleMenuSelect" />
 
@@ -64,7 +52,7 @@
 
 <script lang="ts" setup>
 import { computed, ref } from "vue";
-import { onPageScroll, onShow } from "@dcloudio/uni-app";
+import { onShow } from "@dcloudio/uni-app";
 import { storeToRefs } from "pinia";
 import { useUserStore, useThemeStore } from "@/store";
 import { useNavbarMetrics } from "@/composables/useNavbarMetrics";
@@ -92,10 +80,10 @@ const navbar = useNavbarMetrics();
 const { scanForLogin } = useScanLogin();
 const { isLoggingOut, requestLogout } = useLogout();
 
-// 滚动后导航栏补上背景，否则内容会从透明导航栏下穿过
-const isScrolled = ref(false);
-onPageScroll(({ scrollTop }) => {
-  isScrolled.value = scrollTop > 0;
+// 顶部内容从微信胶囊底边下方开始，避免资料卡被胶囊遮挡
+const heroTopPaddingPx = computed(() => {
+  const capsuleBottom = navbar.capsuleBottomPx.value;
+  return capsuleBottom > 0 ? capsuleBottom : navbar.statusBarHeight.value + 44;
 });
 
 const { isAuthenticated } = storeToRefs(userStore);
@@ -111,12 +99,12 @@ const displayName = computed(() =>
 const username = computed(() => userInfo.value?.username || "未设置账号");
 const deptName = computed(() => (isAuthenticated.value ? userInfo.value?.deptName || "" : ""));
 
-// 主色渐变：Hero 画布与滚动后的导航栏共用一份，主题色为 6 位十六进制时叠加透明度
+// 主色渐变：Hero 画布背景，主题色为 6 位十六进制时叠加透明度
 const heroGradient = computed(() => {
   const color = themeStore.themeVars.colorTheme || "var(--color-primary)";
   const heroStartColor = color.length === 7 ? `${color}E6` : color;
   const heroEndColor = color.length === 7 ? `${color}CC` : color;
-  return `linear-gradient(135deg, ${heroStartColor} 0%, ${heroEndColor} 100%)`;
+  return `radial-gradient(circle at 84% 12%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 38%), linear-gradient(135deg, ${heroStartColor} 0%, ${heroEndColor} 100%)`;
 });
 
 // 版本号：构建时注入，小程序端会被发布版本覆盖
@@ -282,22 +270,18 @@ onShow(async () => {
 </script>
 
 <style lang="scss" scoped>
-.mine {
-  min-height: 100vh;
-}
-
 .mine__hero {
   position: relative;
 }
 
-/* Hero 画布由页面拥有：固定高度从屏幕顶部铺到社区卡片中线，不随卡片显隐或文案换行变化 */
+/* Hero 画布铺满渐变头部，随头部内容高度结束 */
 .mine__hero-bg {
   position: absolute;
   top: 0;
   right: 0;
+  bottom: 0;
   left: 0;
   z-index: var(--z-base);
-  height: 480rpx;
   pointer-events: none;
 }
 
@@ -306,19 +290,11 @@ onShow(async () => {
   z-index: var(--z-content);
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
-  padding: 20rpx 28rpx 0;
+  padding: 12rpx var(--page-gutter) 24rpx;
 }
 
 .mine__community {
   position: relative;
-}
-
-.mine__navbar-title {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: var(--color-text-inverse);
-  letter-spacing: 2rpx;
 }
 
 .mine__body {
@@ -326,11 +302,9 @@ onShow(async () => {
   z-index: var(--z-content);
   display: flex;
   flex-direction: column;
-  gap: 24rpx;
-  padding: 24rpx 28rpx 40rpx;
+  gap: 16rpx;
+  padding: 16rpx var(--page-gutter) 40rpx;
   background: var(--color-bg-page);
-  border-top-left-radius: 48rpx;
-  border-top-right-radius: 48rpx;
 }
 
 .mine__cache-loading {
