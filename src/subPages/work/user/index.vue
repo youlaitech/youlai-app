@@ -2,9 +2,10 @@
   <view>
     <wd-search
       v-model="queryParams.keywords"
-      placeholder="搜索用户名/手机号"
+      placeholder="搜索用户名/昵称/手机号"
       hide-cancel
       @search="reload"
+      @clear="reload"
     />
 
     <view class="user-filter" @click="closeOutside">
@@ -49,53 +50,43 @@
       </view>
     </view>
 
-    <!-- 用户列表：与筛选栏之间留出一段间距 -->
-    <view class="mt-16rpx">
-      <wd-card v-for="item in users" :key="item.id" @click="canEdit && openUserDialog(item)">
-        <!-- 主信息行：头像 + 昵称/角色部门 + 状态 -->
-        <view class="user-card__header">
-          <image class="user-card__avatar" :src="item.avatar" mode="aspectFill" lazy-load />
-          <view class="user-card__main">
-            <view class="user-card__name-row">
-              <text class="user-card__name">{{ item.nickname }}</text>
-              <wd-icon
-                v-if="item.gender === 1"
-                name="man"
-                color="var(--color-primary)"
-                class="ml-8rpx"
-              />
-              <wd-icon
-                v-else-if="item.gender === 2"
-                name="woman"
-                color="var(--color-danger)"
-                class="ml-8rpx"
-              />
-            </view>
-            <text class="user-card__role">{{ item.roleNames }} · {{ item.deptName }}</text>
+    <view class="flex flex-col gap-20rpx mt-16rpx pb-144rpx">
+      <WorkRecord
+        v-for="item in users"
+        :key="item.id"
+        :name="item.nickname || item.username || '未命名用户'"
+        :subtitle="formatAffiliation(item)"
+        :status="item.status"
+        :created-at="item.createTime"
+        :show-actions="canShowActions"
+        @open="canEdit && openUserDialog(item)"
+        @actions="openUserActions(item)"
+      >
+        <template #avatar>
+          <image
+            v-if="item.avatar"
+            class="user-avatar"
+            :src="item.avatar"
+            mode="aspectFill"
+            lazy-load
+          />
+          <view v-else class="user-avatar">{{ avatarInitial(item) }}</view>
+        </template>
+        <template #suffix>
+          <wd-icon v-if="item.gender === 1" name="man" color="var(--color-primary)" />
+          <wd-icon v-else-if="item.gender === 2" name="woman" color="var(--color-danger)" />
+        </template>
+        <view v-if="item.mobile || item.email" class="user-contacts">
+          <view v-if="item.mobile" class="user-contact">
+            <wd-icon name="mobile" size="15" />
+            {{ item.mobile }}
           </view>
-          <wd-tag :type="item.status === 1 ? 'success' : 'danger'">
-            {{ item.status === 1 ? "正常" : "禁用" }}
-          </wd-tag>
-        </view>
-
-        <!-- 联系方式 -->
-        <view class="user-card__contacts">
-          <view v-if="item.mobile" class="user-card__contact">
-            <wd-icon name="mobile" size="16" class="color-text-secondary" />
-            <text class="user-card__contact-text">{{ item.mobile }}</text>
-          </view>
-          <view v-if="item.email" class="user-card__contact">
-            <wd-icon name="email" size="16" class="color-text-secondary" />
-            <text class="user-card__contact-text">{{ item.email }}</text>
+          <view v-if="item.email" class="user-contact">
+            <wd-icon name="email" size="15" />
+            {{ item.email }}
           </view>
         </view>
-
-        <!-- 创建时间 + 更多操作 -->
-        <view class="user-card__footer">
-          <text class="text-24rpx color-text-placeholder">{{ item.createTime }}</text>
-          <WorkCardAction v-if="canShowActions" @select="openUserActions(item)" />
-        </view>
-      </wd-card>
+      </WorkRecord>
 
       <WorkListState :state="loadMoreState" :total="total" @retry="retry" />
     </view>
@@ -170,7 +161,7 @@ import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
 import { hasPermission } from "@/utils/permission";
 import UserEditor from "./components/UserEditor.vue";
 import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
-import WorkCardAction from "@/subPages/work/components/WorkCardAction.vue";
+import WorkRecord from "@/subPages/work/components/WorkRecord.vue";
 import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
 import WorkListState from "@/subPages/work/components/WorkListState.vue";
 
@@ -238,6 +229,14 @@ function resetUserFilter() {
   queryParams.direction = "";
   sortValue.value = 0;
   applyUserFilter();
+}
+
+function avatarInitial({ nickname, username }: UserItem) {
+  return Array.from(nickname?.trim() || username?.trim() || "?")[0].toUpperCase();
+}
+
+function formatAffiliation({ roleNames, deptName }: UserItem) {
+  return [roleNames, deptName].filter(Boolean).join(" · ");
 }
 
 function openUserDialog(user?: UserItem) {
@@ -329,79 +328,32 @@ export default { options: { styleIsolation: "shared" } };
 </script>
 
 <style lang="scss" scoped>
-.user-card__header {
+.user-avatar {
   display: flex;
-  align-items: center;
-}
-
-.user-card__avatar {
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   width: 80rpx;
   height: 80rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
   border-radius: 50%;
 }
 
-.user-card__main {
-  flex: 1;
-  min-width: 0;
-  margin-left: 16rpx;
-}
-
-.user-card__name-row {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.user-card__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 32rpx;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.user-card__role {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-// 手机号与邮箱：一行放不下自动换行，单个超长时省略号截断
-.user-card__contacts {
+.user-contacts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8rpx 24rpx;
-  margin-top: 16rpx;
+  gap: 10rpx 24rpx;
 }
-
-.user-card__contact {
+.user-contact {
   display: flex;
+  gap: 8rpx;
   align-items: center;
   min-width: 0;
-  max-width: 100%;
 }
 
-.user-card__contact-text {
-  margin-left: 8rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-.user-card__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 8rpx;
-  margin-top: 16rpx;
-  border-top: 1rpx solid var(--color-border-light);
-}
 // 筛选栏
 .user-filter {
   display: flex;

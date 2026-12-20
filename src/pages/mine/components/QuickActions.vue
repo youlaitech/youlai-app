@@ -2,21 +2,15 @@
   <view class="quick-actions">
     <view class="quick-card" @click="emit('profile')">
       <view class="quick-card__icon quick-card__icon--primary">
-        <wd-icon name="user" size="28" color="var(--color-primary)" />
+        <wd-icon name="user" size="22" color="var(--color-primary)" />
       </view>
-      <view class="quick-card__body">
-        <text class="quick-card__title">我的资料</text>
-        <text class="quick-card__desc">修改个人信息</text>
-      </view>
+      <text class="quick-card__title">我的资料</text>
     </view>
     <view class="quick-card" @click="emit('account')">
       <view class="quick-card__icon quick-card__icon--success">
-        <wd-icon name="safe" size="28" color="var(--color-success)" />
+        <wd-icon name="safe" size="22" color="var(--color-success)" />
       </view>
-      <view class="quick-card__body">
-        <text class="quick-card__title">账号安全</text>
-        <text class="quick-card__desc">修改密码 / 账号绑定</text>
-      </view>
+      <text class="quick-card__title">账号安全</text>
     </view>
   </view>
 </template>
@@ -37,7 +31,7 @@ const emit = defineEmits<{
   z-index: var(--z-sticky);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16rpx;
+  gap: var(--section-gap);
 }
 
 .quick-card {
@@ -72,11 +66,6 @@ const emit = defineEmits<{
   }
 }
 
-.quick-card__body {
-  flex: 1;
-  min-width: 0;
-}
-
 .quick-card__title {
   display: block;
   overflow: hidden;
@@ -85,17 +74,6 @@ const emit = defineEmits<{
   font-weight: 600;
   line-height: 1.35;
   color: var(--color-text);
-  white-space: nowrap;
-}
-
-.quick-card__desc {
-  display: block;
-  margin-top: 6rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 22rpx;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 </style>

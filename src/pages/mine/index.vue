@@ -20,13 +20,7 @@
         @account="navigateToAccountSecurity"
       />
 
-      <view class="mine__menu">
-        <menu-section :sections="menuSections" @select="handleMenuSelect" />
-        <view class="mine__about" @click="navigateToAbout">
-          <text>关于系统</text>
-          <text>v{{ appVersion }}</text>
-        </view>
-      </view>
+      <menu-section :sections="menuSections" @select="handleMenuSelect" />
 
       <wd-button
         v-if="isAuthenticated"
@@ -109,7 +103,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     requiresAuth: true,
     icon: "notification",
     title: "消息通知",
-    desc: "查看系统通知与公告",
   },
   {
     id: "theme",
@@ -117,7 +110,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     target: "/subPages/mine/settings/theme/index",
     icon: "settings",
     title: "主题设置",
-    desc: "主题色与明暗模式",
   },
   {
     id: "network",
@@ -125,7 +117,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     target: "/subPages/mine/settings/network/index",
     icon: "wifi",
     title: "网络检测",
-    desc: "检测网络与服务器连接",
   },
   {
     id: "clear-cache",
@@ -133,7 +124,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     icon: "delete",
     danger: true,
     title: "清理缓存",
-    desc: "释放本地存储空间",
     value: storageUsageText.value,
   },
 ]);
@@ -146,7 +136,6 @@ const helpMenuItems = computed<SettingsMenuEntry[]>(() => [
     icon: "logo",
     image: "/static/images/logo.png",
     title: "有来技术社区",
-    desc: "开源动态、实战文章与交流群",
   },
   {
     id: "agreement",
@@ -154,7 +143,14 @@ const helpMenuItems = computed<SettingsMenuEntry[]>(() => [
     target: "/subPages/mine/settings/agreement/index",
     icon: "file",
     title: "用户协议",
-    desc: "了解产品使用规则",
+  },
+  {
+    id: "about",
+    kind: "route",
+    target: "/subPages/mine/about/index",
+    icon: "info-circle",
+    title: "关于系统",
+    value: `v${appVersion.value}`,
   },
 ]);
 
@@ -215,15 +211,6 @@ function navigateToAccountSecurity() {
   uni.navigateTo({ url: "/subPages/mine/account/index" });
 }
 
-/**
- * 关于页对游客开放，不需要登录
- */
-function navigateToAbout() {
-  uni.navigateTo({
-    url: "/subPages/mine/about/index",
-  });
-}
-
 // 已登录但资料为空：token 在、userInfo 缺失的断档态由补拉修复
 const hasUserProfile = computed(() => {
   const info = userInfo.value;
@@ -260,33 +247,14 @@ onShow(async () => {
 
 <style lang="scss" scoped>
 .mine__hero {
-  padding: 0 var(--page-gutter) 56rpx;
+  padding: 0 var(--page-gutter) 28rpx;
   background: linear-gradient(150deg, var(--color-primary-alpha-15), transparent 85%);
 }
 .mine__body {
   display: flex;
   flex-direction: column;
-  gap: 32rpx;
-  padding: 0 var(--page-gutter) 64rpx;
-}
-.mine__menu {
-  overflow: hidden;
-  background: var(--color-bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-sm);
-}
-.mine__about {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24rpx 36rpx 28rpx;
-  margin-top: 8rpx;
-  font-size: 24rpx;
-  color: var(--color-text-secondary);
-  border-top: 1rpx solid var(--color-border-light);
-}
-.mine__logout {
-  margin-top: 16rpx;
+  gap: var(--section-gap);
+  padding: var(--section-gap) var(--page-gutter) 64rpx;
 }
 .mine__cache-loading {
   position: fixed;

@@ -5,10 +5,11 @@
       placeholder="搜索菜单名称"
       hide-cancel
       @search="loadMenuList"
+      @clear="loadMenuList"
     />
 
     <!-- 菜单树形列表 -->
-    <view class="mt-16rpx">
+    <view class="mt-16rpx pb-144rpx">
       <TreeView
         :data="treeData"
         :default-expand-all="true"
@@ -16,21 +17,13 @@
         @action="openNodeActions"
       >
         <template #content="{ node }">
-          <view class="flex-1 flex-start gap-16rpx">
-            <text class="w-120rpx text-24rpx color-text-secondary">{{ node.id }}</text>
-            <wd-icon v-if="node.icon" :name="node.icon" size="16" class="color-primary" />
-            <text class="flex-1 truncate">{{ node.label }}</text>
-            <wd-tag class="flex-shrink-0" :type="MENU_TYPES[node.type ?? 'M'].tag" size="small">
-              {{ MENU_TYPES[node.type ?? "M"].label }}
-            </wd-tag>
-            <wd-tag
-              class="flex-shrink-0"
-              :type="node.visible === 1 ? 'success' : 'primary'"
-              size="small"
-            >
-              {{ node.visible === 1 ? "显示" : "隐藏" }}
-            </wd-tag>
-          </view>
+          <WorkTreeItem
+            :label="node.label"
+            :icon="node.icon"
+            :meta="MENU_TYPES[node.type ?? 'M'].label + ' · ID ' + node.id"
+          >
+            <wd-tag v-if="node.visible !== 1" type="warning" size="small">隐藏</wd-tag>
+          </WorkTreeItem>
         </template>
       </TreeView>
 
@@ -146,6 +139,7 @@ import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
 import { hasPermission } from "@/utils/permission";
 import { getOptionPath } from "@/utils/tree";
 import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
+import WorkTreeItem from "@/subPages/work/components/WorkTreeItem.vue";
 import TreeView from "@/subPages/work/components/TreeView.vue";
 import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
 import WorkFormSheet from "@/subPages/work/components/WorkFormSheet.vue";
@@ -310,10 +304,15 @@ const rules = toFormSchema({
   parentId: [{ required: true, message: "请选择上级菜单" }],
 });
 
+// 清空搜索时，较早的请求可能在完整列表之后返回
+let requestId = 0;
 async function loadMenuList() {
+  const id = ++requestId;
   try {
-    menuList.value = await MenuAPI.getList(queryParams);
+    const list = await MenuAPI.getList({ ...queryParams });
+    if (id === requestId) menuList.value = list;
   } catch (error) {
+    if (id !== requestId) return;
     toast.error(getErrorMessage(error, "加载失败"));
   }
 }

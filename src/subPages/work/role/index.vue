@@ -5,42 +5,31 @@
       placeholder="搜索角色名称/编码"
       hide-cancel
       @search="reload"
+      @clear="reload"
     />
 
-    <!-- 角色列表 -->
-    <view class="mt-16rpx">
-      <wd-card v-for="item in roles" :key="item.id" @click="editor.canEdit && editor.open(item.id)">
-        <view class="flex-start">
-          <view class="flex-1 min-w-0">
-            <view class="flex-start mt-12rpx">
-              <text class="text-32rpx font-bold">{{ item.name }}</text>
-            </view>
-            <text class="text-24rpx color-text-secondary">{{ item.code }}</text>
+    <view class="flex flex-col gap-20rpx mt-16rpx pb-144rpx">
+      <WorkRecord
+        v-for="item in roles"
+        :key="item.id"
+        :name="item.name || '未命名角色'"
+        :subtitle="item.code"
+        :status="item.status"
+        :created-at="item.createTime"
+        :show-actions="editor.canEdit || hasPermission([PERM.role.delete, PERM.role.assign])"
+        @open="editor.canEdit && editor.open(item.id)"
+        @actions="openRoleActions(item)"
+      >
+        <template #avatar>
+          <view class="role-icon">
+            <image class="w-44rpx h-44rpx" src="/static/icons/role.svg" />
           </view>
-          <wd-tag :type="item.status === 1 ? 'success' : 'danger'">
-            {{ item.status === 1 ? "正常" : "禁用" }}
-          </wd-tag>
+        </template>
+        <view class="flex-between gap-16rpx">
+          <text>数据范围 · {{ item.dataScopeLabel || "未设置" }}</text>
+          <text class="color-text-secondary shrink-0">排序 {{ item.sort ?? "—" }}</text>
         </view>
-
-        <view class="flex gap-24rpx mt-12rpx">
-          <view class="flex items-start min-w-0">
-            <wd-icon name="eye" size="16" class="color-text-secondary" />
-            <text class="ml-8rpx text-24rpx color-text-secondary">{{ item.dataScopeLabel }}</text>
-          </view>
-          <view class="flex items-start min-w-0">
-            <wd-icon name="sort" size="16" class="color-text-secondary" />
-            <text class="ml-8rpx text-24rpx color-text-secondary">排序: {{ item.sort }}</text>
-          </view>
-        </view>
-
-        <view class="flex-between mt-16rpx">
-          <text class="text-24rpx color-text-placeholder">{{ item.createTime }}</text>
-          <WorkCardAction
-            v-if="editor.canEdit || hasPermission([PERM.role.delete, PERM.role.assign])"
-            @select="openRoleActions(item)"
-          />
-        </view>
-      </wd-card>
+      </WorkRecord>
 
       <WorkListState :state="loadMoreState" :total="total" @retry="retry" />
     </view>
@@ -104,7 +93,7 @@ import { useWorkActions } from "@/subPages/work/composables/useWorkActions";
 import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
 import { hasPermission } from "@/utils/permission";
 import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
-import WorkCardAction from "@/subPages/work/components/WorkCardAction.vue";
+import WorkRecord from "@/subPages/work/components/WorkRecord.vue";
 import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
 import WorkFormSheet from "@/subPages/work/components/WorkFormSheet.vue";
 import WorkListState from "@/subPages/work/components/WorkListState.vue";
@@ -204,3 +193,16 @@ onLoad(reload);
 <script lang="ts">
 export default { options: { styleIsolation: "shared" } };
 </script>
+
+<style lang="scss" scoped>
+.role-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 80rpx;
+  height: 80rpx;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-tile);
+}
+</style>

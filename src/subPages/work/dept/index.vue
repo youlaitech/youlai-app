@@ -5,10 +5,11 @@
       placeholder="搜索部门名称"
       hide-cancel
       @search="loadDeptList"
+      @clear="loadDeptList"
     />
 
     <!-- 部门树形列表 -->
-    <view class="mt-16rpx">
+    <view class="mt-16rpx pb-144rpx">
       <TreeView
         :data="treeData"
         :default-expand-all="true"
@@ -16,13 +17,13 @@
         @action="openNodeActions"
       >
         <template #content="{ node }">
-          <view class="flex-1 flex-start gap-16rpx">
-            <text class="w-120rpx text-24rpx color-text-secondary">{{ node.id }}</text>
-            <text class="flex-1 truncate">{{ node.label }}</text>
-            <wd-tag :type="node.status === 1 ? 'success' : 'danger'" size="small">
-              {{ node.status === 1 ? "正常" : "禁用" }}
-            </wd-tag>
-          </view>
+          <WorkTreeItem
+            :label="node.label"
+            :meta="'ID ' + node.id"
+            :icon="node.children?.length ? 'folder' : undefined"
+          >
+            <wd-tag v-if="node.status === 0" type="danger" size="small">禁用</wd-tag>
+          </WorkTreeItem>
         </template>
       </TreeView>
 
@@ -92,6 +93,7 @@ import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
 import { hasPermission } from "@/utils/permission";
 import { getOptionPath, toTree } from "@/utils/tree";
 import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
+import WorkTreeItem from "@/subPages/work/components/WorkTreeItem.vue";
 import TreeView from "@/subPages/work/components/TreeView.vue";
 import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
 import WorkFormSheet from "@/subPages/work/components/WorkFormSheet.vue";
@@ -157,10 +159,14 @@ const rules = toFormSchema({
   parentId: [{ required: true, message: "请选择上级部门" }],
 });
 
+let requestId = 0;
 async function loadDeptList() {
+  const id = ++requestId;
   try {
-    deptList.value = await DeptAPI.getList(queryParams);
+    const list = await DeptAPI.getList({ ...queryParams });
+    if (id === requestId) deptList.value = list;
   } catch (error) {
+    if (id !== requestId) return;
     toast.error(getErrorMessage(error, "加载失败"));
   }
 }

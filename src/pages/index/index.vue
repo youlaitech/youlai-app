@@ -435,6 +435,6 @@ onHide(() => {
   border-radius: 3rpx;
 }
 .trend__chart {
-  height: 400rpx;
+  height: 352rpx;
 }
 </style>

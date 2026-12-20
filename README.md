@@ -44,10 +44,16 @@
 
 <table align="center">
   <tr>
-    <td><img alt="APP 预览 1" width="200" src="./public/images/preview/app-01.png"></td>
-    <td><img alt="APP 预览 2" width="200" src="./public/images/preview/app-02.png"></td>
-    <td><img alt="APP 预览 3" width="200" src="./public/images/preview/app-03.png"></td>
-    <td><img alt="APP 预览 4" width="200" src="./public/images/preview/app-04.png"></td>
+    <td><img alt="移动端首页与访问趋势" width="200" src="./public/images/preview/app-01.png"></td>
+    <td><img alt="登录页" width="200" src="./public/images/preview/app-03.png"></td>
+    <td><img alt="工作台" width="200" src="./public/images/preview/app-02.png"></td>
+    <td><img alt="个人中心" width="200" src="./public/images/preview/app-04.png"></td>
+  </tr>
+  <tr>
+    <td><img alt="深色模式首页" width="200" src="./public/images/preview/app-07.png"></td>
+    <td><img alt="深色模式登录页" width="200" src="./public/images/preview/app-08.png"></td>
+    <td><img alt="用户管理" width="200" src="./public/images/preview/app-05.png"></td>
+    <td><img alt="主题设置" width="200" src="./public/images/preview/app-06.png"></td>
   </tr>
 </table>
 
@@ -154,8 +160,7 @@ pnpm run build:mp-weixin
 
 ```text
 youlai-app/
-├── docs/                         # README 预览图、二维码等文档资源
-├── public/                       # 静态资源
+├── public/                       # 静态资源、README 预览图和二维码
 ├── src/
 │   ├── api/                      # 接口请求
 │   ├── components/               # 通用组件和业务组件
