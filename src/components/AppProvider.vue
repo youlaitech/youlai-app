@@ -14,6 +14,7 @@
 </template>
 
 <script lang="ts" setup>
+import { computed } from "vue";
 import { storeToRefs } from "pinia";
 import { useThemeStore } from "@/store";
 
@@ -27,23 +28,15 @@ import { useThemeStore } from "@/store";
 const themeStore = useThemeStore();
 const { themeMode, themeVars } = storeToRefs(themeStore);
 
-// 主色为 6 位十六进制时才能拆出 RGB 分量生成透明度变体
-const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
-
-// 深色模式卡片填充色改由 wot 变量接管，避免深色下卡片发黑
 const providerStyle = computed(() => {
-  const primary = themeStore.selectedThemeColor.primary;
-  const styles = [`--color-primary: ${primary}`, "--wot-filled-oppo: var(--color-bg-card)"];
-  if (HEX6_RE.test(primary)) {
-    const bigint = Number.parseInt(primary.slice(1), 16);
-    const rgb = `${(bigint >> 16) & 255}, ${(bigint >> 8) & 255}, ${bigint & 255}`;
-    styles.push(
-      `--color-primary-soft: rgba(${rgb}, 0.12)`,
-      `--color-primary-alpha-20: rgba(${rgb}, 0.2)`,
-      `--color-primary-alpha-15: rgba(${rgb}, 0.15)`,
-    );
-  }
-  return styles.join("; ");
+  const { primary, rgb } = themeStore.palette;
+  return [
+    "color: var(--color-text)",
+    `--color-primary: ${primary}`,
+    `--color-primary-soft: rgba(${rgb}, 0.1)`,
+    `--color-primary-alpha-15: rgba(${rgb}, 0.15)`,
+    `--color-primary-alpha-20: rgba(${rgb}, 0.2)`,
+  ].join("; ");
 });
 </script>
 

@@ -7,6 +7,7 @@ export interface WorkMenuItem {
   title: string;
   url: string;
   perm: string;
+  requiresAuth?: boolean;
 }
 
 export interface WorkMenuGroup {
@@ -84,6 +85,7 @@ export const workMenuGroups: WorkMenuGroup[] = [
     children: [
       {
         kind: "link",
+        requiresAuth: false,
         icon: "/static/icons/company.svg",
         title: "官网",
         url: "https://www.youlai.tech/",
@@ -91,6 +93,7 @@ export const workMenuGroups: WorkMenuGroup[] = [
       },
       {
         kind: "link",
+        requiresAuth: false,
         icon: "/static/icons/file.svg",
         title: "文档",
         url: "https://youlai.blog.csdn.net/article/details/143222890",
@@ -98,6 +101,7 @@ export const workMenuGroups: WorkMenuGroup[] = [
       },
       {
         kind: "link",
+        requiresAuth: false,
         icon: "/static/icons/api.svg",
         title: "接口",
         url: "https://api.youlai.tech/doc.html",
@@ -105,6 +109,7 @@ export const workMenuGroups: WorkMenuGroup[] = [
       },
       {
         kind: "link",
+        requiresAuth: false,
         icon: "/static/icons/repo.svg",
         title: "仓库",
         url: "https://atomgit.com/youlai/youlai-app",

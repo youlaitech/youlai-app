@@ -49,6 +49,7 @@
 </template>
 
 <script lang="ts" setup>
+import { ref } from "vue";
 import { onLoad, onUnload } from "@dcloudio/uni-app";
 import { useToast } from "@wot-ui/ui";
 import { getErrorMessage } from "@/utils/error";

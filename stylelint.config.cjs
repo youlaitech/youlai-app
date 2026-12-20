@@ -35,6 +35,6 @@ module.exports = {
     ],
     // 小程序页面根节点用 page 选择器
     "selector-type-no-unknown": [true, { ignoreTypes: ["page"] }],
-    "unit-no-unknown": null,
+    "unit-no-unknown": [true, { ignoreUnits: ["rpx", "upx"] }],
   },
 };

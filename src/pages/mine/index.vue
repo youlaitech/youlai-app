@@ -1,38 +1,36 @@
 <template>
   <view class="mine">
     <view class="mine__hero" :style="{ paddingTop: `${heroTopPaddingPx}px` }">
-      <view class="mine__hero-bg" :style="{ background: heroGradient }" />
-
-      <view class="mine__hero-content">
-        <profile-card
-          :is-authenticated="isAuthenticated"
-          :avatar="avatar"
-          :display-name="displayName"
-          :username="username"
-          :dept-name="deptName"
-          @profile="navigateToProfile"
-          @login="navigateToLogin"
-          @scan="scanForLogin"
-        />
-      </view>
+      <profile-card
+        :is-authenticated="isAuthenticated"
+        :avatar="avatar"
+        :display-name="displayName"
+        :username="username"
+        :dept-name="deptName"
+        @profile="navigateToProfile"
+        @login="navigateToLogin"
+        @scan="scanForLogin"
+      />
     </view>
 
     <view class="mine__body">
-      <view class="mine__community">
-        <official-account-card @open="navigateToOfficialAccount" />
-      </view>
-
       <quick-actions
         v-if="isAuthenticated"
         @profile="navigateToProfile"
         @account="navigateToAccountSecurity"
       />
 
-      <menu-section title="系统工具" :items="toolMenuItems" @select="handleMenuSelect" />
-      <menu-section title="帮助与支持" :items="helpMenuItems" @select="handleMenuSelect" />
+      <view class="mine__menu">
+        <menu-section :sections="menuSections" @select="handleMenuSelect" />
+        <view class="mine__about" @click="navigateToAbout">
+          <text>关于系统</text>
+          <text>v{{ appVersion }}</text>
+        </view>
+      </view>
 
       <wd-button
         v-if="isAuthenticated"
+        class="mine__logout"
         type="danger"
         variant="plain"
         size="large"
@@ -54,13 +52,12 @@
 import { computed, ref } from "vue";
 import { onShow } from "@dcloudio/uni-app";
 import { storeToRefs } from "pinia";
-import { useUserStore, useThemeStore } from "@/store";
+import { useUserStore } from "@/store";
 import { useNavbarMetrics } from "@/composables/useNavbarMetrics";
 import { useScanLogin } from "@/composables/useScanLogin";
 import { useLogout } from "@/composables/useLogout";
 import { useCacheCleaner } from "@/composables/useCacheCleaner";
 import ProfileCard from "./components/ProfileCard.vue";
-import OfficialAccountCard from "./components/OfficialAccountCard.vue";
 import QuickActions from "./components/QuickActions.vue";
 import MenuSection, { type SettingsMenuItem } from "./components/MenuSection.vue";
 
@@ -75,7 +72,7 @@ type SettingsMenuEntry = SettingsMenuItem &
   ({ kind: "route"; target: string; requiresAuth?: boolean } | { kind: "action" });
 
 const userStore = useUserStore();
-const themeStore = useThemeStore();
+
 const navbar = useNavbarMetrics();
 const { scanForLogin } = useScanLogin();
 const { isLoggingOut, requestLogout } = useLogout();
@@ -99,14 +96,6 @@ const displayName = computed(() =>
 const username = computed(() => userInfo.value?.username || "未设置账号");
 const deptName = computed(() => (isAuthenticated.value ? userInfo.value?.deptName || "" : ""));
 
-// 主色渐变：Hero 画布背景，主题色为 6 位十六进制时叠加透明度
-const heroGradient = computed(() => {
-  const color = themeStore.themeVars.colorTheme || "var(--color-primary)";
-  const heroStartColor = color.length === 7 ? `${color}E6` : color;
-  const heroEndColor = color.length === 7 ? `${color}CC` : color;
-  return `radial-gradient(circle at 84% 12%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 38%), linear-gradient(135deg, ${heroStartColor} 0%, ${heroEndColor} 100%)`;
-});
-
 // 版本号：构建时注入，小程序端会被发布版本覆盖
 const appVersion = ref(import.meta.env.VITE_APP_VERSION);
 const { usageText: storageUsageText, isClearing, loadUsage, clearCache } = useCacheCleaner();
@@ -119,7 +108,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     target: "/subPages/work/notice/index",
     requiresAuth: true,
     icon: "notification",
-    tone: "primary",
     title: "消息通知",
     desc: "查看系统通知与公告",
   },
@@ -128,7 +116,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     kind: "route",
     target: "/subPages/mine/settings/theme/index",
     icon: "settings",
-    tone: "primary",
     title: "主题设置",
     desc: "主题色与明暗模式",
   },
@@ -137,7 +124,6 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     kind: "route",
     target: "/subPages/mine/settings/network/index",
     icon: "wifi",
-    tone: "primary",
     title: "网络检测",
     desc: "检测网络与服务器连接",
   },
@@ -145,7 +131,7 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
     id: "clear-cache",
     kind: "action",
     icon: "delete",
-    tone: "danger",
+    danger: true,
     title: "清理缓存",
     desc: "释放本地存储空间",
     value: storageUsageText.value,
@@ -154,24 +140,27 @@ const toolMenuItems = computed<SettingsMenuEntry[]>(() => [
 
 const helpMenuItems = computed<SettingsMenuEntry[]>(() => [
   {
+    id: "official",
+    kind: "route",
+    target: "/subPages/mine/official/index",
+    icon: "logo",
+    image: "/static/images/logo.png",
+    title: "有来技术社区",
+    desc: "开源动态、实战文章与交流群",
+  },
+  {
     id: "agreement",
     kind: "route",
     target: "/subPages/mine/settings/agreement/index",
     icon: "file",
-    tone: "success",
     title: "用户协议",
     desc: "了解产品使用规则",
   },
-  {
-    id: "about",
-    kind: "route",
-    target: "/subPages/mine/about/index",
-    icon: "info-circle",
-    tone: "info",
-    title: "关于系统",
-    desc: "产品介绍与联系方式",
-    value: `v${appVersion.value}`,
-  },
+]);
+
+const menuSections = computed(() => [
+  { title: "系统工具", items: toolMenuItems.value },
+  { title: "帮助与支持", items: helpMenuItems.value },
 ]);
 
 /**
@@ -227,11 +216,11 @@ function navigateToAccountSecurity() {
 }
 
 /**
- * 公众号介绍页对游客开放，不需要登录
+ * 关于页对游客开放，不需要登录
  */
-function navigateToOfficialAccount() {
+function navigateToAbout() {
   uni.navigateTo({
-    url: "/subPages/mine/official/index",
+    url: "/subPages/mine/about/index",
   });
 }
 
@@ -271,42 +260,34 @@ onShow(async () => {
 
 <style lang="scss" scoped>
 .mine__hero {
-  position: relative;
+  padding: 0 var(--page-gutter) 56rpx;
+  background: linear-gradient(150deg, var(--color-primary-alpha-15), transparent 85%);
 }
-
-/* Hero 画布铺满渐变头部，随头部内容高度结束 */
-.mine__hero-bg {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: var(--z-base);
-  pointer-events: none;
-}
-
-.mine__hero-content {
-  position: relative;
-  z-index: var(--z-content);
-  display: flex;
-  flex-direction: column;
-  padding: 12rpx var(--page-gutter) 24rpx;
-}
-
-.mine__community {
-  position: relative;
-}
-
 .mine__body {
-  position: relative;
-  z-index: var(--z-content);
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
-  padding: 16rpx var(--page-gutter) 40rpx;
-  background: var(--color-bg-page);
+  gap: 32rpx;
+  padding: 0 var(--page-gutter) 64rpx;
 }
-
+.mine__menu {
+  overflow: hidden;
+  background: var(--color-bg-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+.mine__about {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 36rpx 28rpx;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  border-top: 1rpx solid var(--color-border-light);
+}
+.mine__logout {
+  margin-top: 16rpx;
+}
 .mine__cache-loading {
   position: fixed;
   top: 0;

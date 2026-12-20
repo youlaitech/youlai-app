@@ -1,23 +1,21 @@
 <template>
   <view>
-    <!-- 头部 -->
     <view class="mb-60rpx text-center">
       <view class="complete-profile__hero-title">完善个人信息</view>
       <view class="complete-profile__hero-subtitle">为了给您提供更好的服务，请完善以下信息</view>
     </view>
 
-    <!-- 表单 -->
     <view class="profile-form">
       <wd-form ref="profileFormRef" :model="profileForm" :schema="formRules">
-        <!-- 头像 -->
         <view class="profile-form__section">
           <view class="profile-form__label">头像</view>
           <view class="avatar-picker">
             <!-- #ifdef MP-WEIXIN -->
             <button
+              :disabled="isSubmitting || isUploading"
               class="avatar-picker__trigger"
               open-type="chooseAvatar"
-              @chooseavatar="handleChooseAvatar"
+              @chooseavatar="uploadAvatar($event.detail.avatarUrl)"
             >
               <image
                 v-if="profileForm.avatar"
@@ -33,7 +31,7 @@
             <!-- #endif -->
 
             <!-- #ifndef MP-WEIXIN -->
-            <view class="avatar-picker__trigger" @click="chooseAvatar">
+            <view class="avatar-picker__trigger" @click="!isSubmitting && chooseAvatar()">
               <image
                 v-if="profileForm.avatar"
                 :src="profileForm.avatar"
@@ -49,7 +47,6 @@
           </view>
         </view>
 
-        <!-- 昵称 -->
         <view class="profile-form__section">
           <view class="profile-form__label">
             昵称
@@ -68,21 +65,19 @@
           <wd-input
             v-model="profileForm.nickname"
             placeholder="请输入昵称"
-            custom-class="profile-form__input"
+            custom-style="background:var(--color-fill-1);border-radius:16rpx;padding:20rpx"
           />
           <!-- #endif -->
         </view>
 
-        <!-- 性别 -->
         <view class="profile-form__section">
           <view class="profile-form__label">性别</view>
           <wd-radio-group v-model="profileForm.gender" type="button" class="gender-group">
-            <wd-radio :value="1" class="gender-radio">男</wd-radio>
-            <wd-radio :value="2" class="gender-radio">女</wd-radio>
+            <wd-radio :value="1" custom-style="flex:1;justify-content:center">男</wd-radio>
+            <wd-radio :value="2" custom-style="flex:1;justify-content:center">女</wd-radio>
           </wd-radio-group>
         </view>
 
-        <!-- 手机号 -->
         <view class="profile-form__section">
           <view class="profile-form__label">
             手机号
@@ -91,20 +86,19 @@
           <wd-input
             v-model="profileForm.mobile"
             placeholder="请输入手机号"
-            custom-class="profile-form__input"
+            custom-style="background:var(--color-fill-1);border-radius:16rpx;padding:20rpx"
           />
         </view>
       </wd-form>
     </view>
 
-    <!-- 底部 -->
     <view class="profile-footer">
       <wd-button
         class="profile-footer__submit"
         size="large"
         block
-        :disabled="!canComplete || isLoading"
-        :loading="isLoading"
+        :disabled="!canComplete || isUploading || isSubmitting"
+        :loading="isSubmitting"
         @click="handleComplete"
       >
         完成
@@ -114,11 +108,10 @@
       </view>
     </view>
 
-    <!-- 头像裁剪 -->
     <wd-img-cropper
       v-model="isCropperVisible"
       :img-src="originalImageSrc"
-      @confirm="handleAvatarConfirm"
+      @confirm="uploadAvatar($event.tempFilePath)"
     />
   </view>
 </template>
@@ -131,7 +124,7 @@ import { useUserStore } from "@/store";
 import { getErrorMessage } from "@/utils/error";
 import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
 import UserAPI, { type UserProfileForm } from "@/api/user";
-import FileAPI, { type FileInfo } from "@/api/file";
+import { useAvatarPicker } from "../useAvatarPicker";
 
 definePage({
   name: "complete-profile",
@@ -144,7 +137,7 @@ const userStore = useUserStore();
 
 const redirect = ref("/pages/index/index");
 
-const profileForm = reactive<UserProfileForm & { mobile?: string }>({
+const profileForm = reactive<UserProfileForm>({
   nickname: "",
   avatar: "",
   gender: 1,
@@ -160,15 +153,16 @@ const formRules = toFormSchema({
   mobile: [{ required: true, pattern: /^1[3-9]\d{9}$/, message: "请填写正确的手机号" }],
 });
 
-const isLoading = ref(false);
-const isCropperVisible = ref(false);
-const originalImageSrc = ref("");
+const isSubmitting = ref(false);
+const { isCropperVisible, originalImageSrc, isUploading, chooseAvatar, uploadAvatar } =
+  useAvatarPicker((url) => {
+    profileForm.avatar = url;
+  });
 const profileFormRef = ref<WdFormRef>();
 
-// 提交按钮的可用条件：昵称与手机号都已填写
-const canComplete = computed(() => {
-  return profileForm.nickname && profileForm.mobile;
-});
+const canComplete = computed(() =>
+  Boolean(profileForm.nickname?.trim() && profileForm.mobile?.trim()),
+);
 
 onLoad((options) => {
   if (options?.redirect) {
@@ -182,67 +176,16 @@ onLoad((options) => {
   }
 });
 
-// 头像裁剪确认事件：载荷是裁剪后的临时文件路径
-interface ImgCropperConfirmEvent {
-  tempFilePath: string;
-}
-
-// 微信头像选择按钮回调：头像地址由平台下发，直接上传到文件服务
-const handleChooseAvatar = async (event: UniHelper.ButtonOnChooseavatarEvent) => {
-  const avatarUrl: string | undefined = event.detail?.avatarUrl;
-  if (!avatarUrl) return;
-
+// 先保存资料再绑定手机号，两个请求都成功后才回跳
+async function handleComplete() {
+  if (isSubmitting.value || isUploading.value || !profileFormRef.value) return;
+  isSubmitting.value = true;
   try {
-    toast.loading("上传中...");
-    const fileInfo: FileInfo = await FileAPI.upload(avatarUrl);
-    profileForm.avatar = fileInfo.url;
-    toast.success("头像上传成功");
-  } catch {
-    toast.error("头像上传失败");
-  }
-};
-
-// 仅非微信平台使用（微信端走 open-type="chooseAvatar" 的 handleChooseAvatar）
-const chooseAvatar = () => {
-  uni.chooseImage({
-    count: 1,
-    sourceType: ["album", "camera"],
-    success: (res) => {
-      originalImageSrc.value = res.tempFilePaths[0];
-      isCropperVisible.value = true;
-    },
-    fail: () => {
-      toast.error("选择图片失败");
-    },
-  });
-};
-
-// 裁剪完成：上传裁剪后的头像并回填表单
-const handleAvatarConfirm = async (event: ImgCropperConfirmEvent) => {
-  try {
-    const { tempFilePath } = event;
-    toast.loading("上传中...");
-    const fileInfo: FileInfo = await FileAPI.upload(tempFilePath);
-    profileForm.avatar = fileInfo.url;
-    toast.success("头像上传成功");
-  } catch {
-    toast.error("头像上传失败");
-  }
-};
-
-// 提交完善信息：先写资料再绑手机号，成功后回跳来源页面
-const handleComplete = async () => {
-  try {
-    const { valid, errors } = (await profileFormRef.value?.validate()) ?? {
-      valid: false,
-      errors: [],
-    };
+    const { valid, errors } = await profileFormRef.value.validate();
     if (!valid) {
       toast.error(errors[0]?.message || "请完善表单信息");
       return;
     }
-
-    isLoading.value = true;
 
     await UserAPI.updateProfile({
       nickname: profileForm.nickname,
@@ -261,12 +204,12 @@ const handleComplete = async () => {
   } catch (error) {
     toast.error(getErrorMessage(error, "完善信息失败"));
   } finally {
-    isLoading.value = false;
+    isSubmitting.value = false;
   }
-};
+}
 
-// 跳过完善：二次确认后直接回跳
-const handleSkip = async () => {
+async function handleSkip() {
+  if (isSubmitting.value || isUploading.value) return;
   try {
     await confirm({
       title: "提示",
@@ -277,7 +220,7 @@ const handleSkip = async () => {
   } catch {
     // 用户取消
   }
-};
+}
 </script>
 
 <style lang="scss" scoped>
@@ -320,14 +263,10 @@ const handleSkip = async () => {
     color: var(--color-danger);
   }
 
-  // 输入框改成填充式外观：页面自绘表单项，不沿用 wd-input 的默认边框样式
   &__input {
-    :deep(.wd-input__inner) {
-      padding: 24rpx 20rpx;
-      background: var(--color-fill-1);
-      border: 1rpx solid var(--color-border-light);
-      border-radius: 12rpx;
-    }
+    padding: 20rpx;
+    background: var(--color-fill-1);
+    border-radius: 16rpx;
   }
 }
 
@@ -382,31 +321,12 @@ const handleSkip = async () => {
 .gender-group {
   display: flex;
   gap: 20rpx;
-
-  .gender-radio {
-    flex: 1;
-
-    // 单选项均分一行并居中显示
-    :deep(.wd-radio) {
-      justify-content: center;
-      width: 100%;
-    }
-  }
 }
 
 .profile-footer {
   &__submit {
     margin-bottom: 30rpx;
-
-    // 提交按钮作为页面主动作，高度与字号单独放大
-    :deep(.wd-button) {
-      height: 88rpx;
-      font-size: 32rpx;
-      font-weight: 600;
-      border-radius: 44rpx;
-    }
   }
-
   &__skip {
     text-align: center;
 

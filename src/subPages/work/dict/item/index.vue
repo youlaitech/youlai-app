@@ -1,16 +1,18 @@
 <template>
   <view>
-    <view>
-      <wd-search
-        v-model="queryParams.keywords"
-        placeholder="搜索字典标签/字典值"
-        hide-cancel
-        @search="handleSearch"
-      />
-    </view>
+    <wd-search
+      v-model="queryParams.keywords"
+      placeholder="搜索字典标签/字典值"
+      hide-cancel
+      @search="reload"
+    />
 
     <view class="mt-16rpx">
-      <wd-card v-for="item in dictItems" :key="item.id" @click="openItemDialog(item.id)">
+      <wd-card
+        v-for="item in dictItems"
+        :key="item.id"
+        @click="editor.canEdit && editor.open(item.id)"
+      >
         <view class="flex-start">
           <view class="flex-1">
             <view class="flex-start">
@@ -30,98 +32,81 @@
 
         <view class="flex-between mt-16rpx">
           <text class="text-24rpx color-text-placeholder">{{ item.remark || "暂无备注" }}</text>
-          <view
-            class="item-action"
-            hover-class="item-action--hover"
-            @click.stop="openItemActions(item)"
-          >
-            <wd-icon name="more" size="18" class="color-text-secondary" />
-          </view>
+          <WorkCardAction
+            v-if="editor.canEdit || hasPermission(PERM.dictItem.delete)"
+            @select="openItemActions(item)"
+          />
         </view>
       </wd-card>
 
-      <wd-loadmore v-if="loadMoreState !== 'idle'" :state="loadMoreState" @reload="retry" />
-      <wd-empty v-else-if="total === 0" icon="search-line" tip="暂无数据" />
+      <WorkListState :state="loadMoreState" :total="total" @retry="retry" />
     </view>
 
-    <wd-popup
-      v-model="dialog.visible"
-      position="bottom"
-      custom-class="popup-bottom"
-      @close="closeItemDialog"
+    <WorkFormSheet
+      :visible="editor.visible"
+      :title="formData.id != null ? '编辑字典数据' : '新增字典数据'"
+      :loading="editor.isLoading"
+      :submitting="editor.isSubmitting"
+      @close="editor.close"
+      @submit="editor.submit"
     >
-      <view class="p-4">
-        <view class="popup-title">
-          {{ formData.id ? "编辑字典数据" : "新增字典数据" }}
-        </view>
-        <wd-form ref="formRef" :model="formData" :schema="rules">
-          <wd-form-item prop="label" title="字典项标签" required>
-            <wd-input v-model="formData.label" placeholder="请输入字典项标签" />
-          </wd-form-item>
-          <wd-form-item prop="value" title="字典项值" required>
-            <wd-input v-model="formData.value" placeholder="请输入字典项值" />
-          </wd-form-item>
-          <wd-form-item prop="tagType" title="标签类型">
-            <wd-radio-group v-model="formData.tagType" type="button">
-              <wd-radio value="">无</wd-radio>
-              <wd-radio
-                v-for="option in TAG_TYPE_OPTIONS"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </wd-radio>
-            </wd-radio-group>
-          </wd-form-item>
-          <wd-form-item prop="status" title="状态">
-            <wd-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
-          </wd-form-item>
-          <wd-form-item prop="sort" title="排序">
-            <wd-input-number v-model="formData.sort!" :min="0" />
-          </wd-form-item>
-          <wd-form-item prop="remark" title="备注">
-            <wd-textarea
-              v-model="formData.remark"
-              placeholder="请输入备注"
-              :maxlength="100"
-              show-word-limit
-            />
-          </wd-form-item>
-        </wd-form>
-        <view class="popup-actions">
-          <wd-button type="info" variant="plain" block @click="closeItemDialog">取消</wd-button>
-          <wd-button :loading="isSubmitting" block @click="submitItemForm">保存</wd-button>
-        </view>
-      </view>
-    </wd-popup>
+      <wd-form ref="formRef" :model="formData" :schema="rules">
+        <wd-form-item prop="label" title="字典项标签" required>
+          <wd-input v-model="formData.label" placeholder="请输入字典项标签" />
+        </wd-form-item>
+        <wd-form-item prop="value" title="字典项值" required>
+          <wd-input v-model="formData.value" placeholder="请输入字典项值" />
+        </wd-form-item>
+        <wd-form-item prop="tagType" title="标签类型">
+          <wd-radio-group v-model="formData.tagType" type="button">
+            <wd-radio value="">无</wd-radio>
+            <wd-radio v-for="option in TAG_TYPE_OPTIONS" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </wd-radio>
+          </wd-radio-group>
+        </wd-form-item>
+        <wd-form-item prop="status" title="状态">
+          <wd-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
+        </wd-form-item>
+        <wd-form-item prop="sort" title="排序">
+          <wd-input-number v-model="formData.sort!" :min="0" />
+        </wd-form-item>
+        <wd-form-item prop="remark" title="备注">
+          <wd-textarea
+            v-model="formData.remark"
+            placeholder="请输入备注"
+            :maxlength="100"
+            show-word-limit
+          />
+        </wd-form-item>
+      </wd-form>
+    </WorkFormSheet>
 
     <ActionSheet ref="actionSheetRef" />
-    <wd-fab
-      v-if="hasPermission('sys:dict-item:create') && !dialog.visible"
-      :expandable="false"
-      :gap="{ bottom: 32 }"
-    >
-      <template #trigger>
-        <view class="work-fab-trigger" @click="openItemDialog()">
-          <wd-icon name="plus" size="20" color="var(--color-text-inverse)" />
-        </view>
-      </template>
-    </wd-fab>
+    <WorkCreateFab
+      v-if="editor.canCreate && !editor.visible && !actionSheetRef?.visible"
+      @create="editor.open()"
+    />
   </view>
 </template>
 
 <script lang="ts" setup>
+import { reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
 import { useToast } from "@wot-ui/ui";
-import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
-import { useConfirmAction } from "@/composables/useConfirmAction";
+import type { TagType } from "@wot-ui/ui/components/wd-tag/types";
+import DictAPI, { type DictItemForm, type DictItemQuery, type DictItem } from "@/api/dict";
 import { useFormDialog } from "@/composables/useFormDialog";
 import { usePagedList } from "@/composables/usePagedList";
-import DictAPI, { type DictItemForm, type DictItemQuery, type DictItem } from "@/api/dict";
-import { hasPermission } from "@/utils/permission";
 import { PERM } from "@/constants/permissions";
-import type { TagType } from "@wot-ui/ui/components/wd-tag/types";
+import { useWorkActions } from "@/subPages/work/composables/useWorkActions";
+import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
+import { hasPermission } from "@/utils/permission";
+import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
+import WorkCardAction from "@/subPages/work/components/WorkCardAction.vue";
+import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
+import WorkFormSheet from "@/subPages/work/components/WorkFormSheet.vue";
+import WorkListState from "@/subPages/work/components/WorkListState.vue";
 
 definePage({
   name: "dict-item",
@@ -129,8 +114,6 @@ definePage({
 });
 
 const toast = useToast();
-const { confirmAction } = useConfirmAction();
-const actionSheetRef = ref<InstanceType<typeof ActionSheet>>();
 
 const dictCode = ref<string>("");
 const pageTitle = ref<string>("字典数据");
@@ -140,7 +123,6 @@ const formRef = ref<WdFormRef>();
 const queryParams = reactive<DictItemQuery>({ pageNum: 1, pageSize: 10, keywords: "" });
 
 /**
- * 分页加载（触底加载 + 下拉刷新统一由 usePagedList 维护）
  * dictCode 尚未就绪（onLoad 取参前）时返回空页
  */
 const {
@@ -156,6 +138,8 @@ const {
       : Promise.resolve({ list: [], total: 0 }),
   queryParams,
 );
+
+const { actionSheetRef, createDeleteAction } = useWorkActions(reload);
 
 const initialFormData: DictItemForm = {
   id: undefined,
@@ -195,13 +179,8 @@ function tagComponentType(tagType?: string): TagType | undefined {
 
 const formData = reactive<DictItemForm>({ ...initialFormData });
 
-const {
-  dialog,
-  isSubmitting,
-  open: openItemDialog,
-  submit: submitItemForm,
-  close: closeItemDialog,
-} = useFormDialog({
+const editor = useFormDialog({
+  permissions: PERM.dictItem,
   formRef,
   formData,
   initialFormData,
@@ -216,7 +195,7 @@ const {
     toast.error("缺少字典编码");
     return false;
   },
-  onSubmitted: loadItemList,
+  onSubmitted: reload,
 });
 
 const rules = toFormSchema({
@@ -224,37 +203,19 @@ const rules = toFormSchema({
   value: [{ required: true, message: "请输入字典项值" }],
 });
 
-const handleSearch = () => loadItemList();
-
-/**
- * 加载列表（回到第一页）
- */
-function loadItemList() {
-  reload();
-}
-
 function openItemActions(item: DictItem) {
   const commands: ActionSheetCommand[] = [];
 
-  if (hasPermission(PERM.dictItem.update)) {
-    commands.push({ id: "edit", label: "编辑", execute: () => openItemDialog(item.id) });
+  if (editor.canEdit) {
+    commands.push({ label: "编辑", execute: () => editor.open(item.id) });
   }
 
-  if (hasPermission(PERM.dictItem.delete)) {
-    commands.push({
-      id: "delete",
-      label: "删除",
-      color: "var(--color-danger)",
-      execute: () =>
-        confirmAction({
-          msg: `确定要删除字典数据「${item.label}」吗？`,
-          action: async () => {
-            if (!item.id) return;
-            await DictAPI.deleteItems(dictCode.value, String(item.id));
-            loadItemList();
-          },
-        }),
-    });
+  if (item.id && hasPermission(PERM.dictItem.delete)) {
+    commands.push(
+      createDeleteAction(`确定要删除字典数据「${item.label}」吗？`, () =>
+        DictAPI.deleteItems(dictCode.value, item.id),
+      ),
+    );
   }
 
   actionSheetRef.value?.open(commands);
@@ -266,7 +227,7 @@ onLoad((query) => {
   if (pageTitle.value) {
     uni.setNavigationBarTitle({ title: pageTitle.value });
   }
-  loadItemList();
+  reload();
 });
 </script>
 

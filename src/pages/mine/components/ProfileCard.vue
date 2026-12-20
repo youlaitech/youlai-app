@@ -13,29 +13,29 @@
 
         <view v-if="isAuthenticated" class="profile-card__tags">
           <view class="profile-card__tag">
-            <wd-icon name="user" size="12" color="var(--color-text-inverse)" />
+            <wd-icon name="user" size="12" color="var(--color-text-secondary)" />
             <text>{{ username }}</text>
           </view>
           <view class="profile-card__tag">
             <wd-icon
               :name="deptName ? 'home' : 'safe'"
               size="12"
-              color="var(--color-text-inverse)"
+              color="var(--color-text-secondary)"
             />
             <text>{{ deptName || "安全可靠" }}</text>
           </view>
         </view>
 
-        <text v-else class="profile-card__hint">登录使用更多功能</text>
+        <text v-else class="profile-card__hint">登录后管理个人资料</text>
       </view>
 
       <!-- 组件内唯一的扫描入口：调起相机扫 PC 端登录二维码，登录在扫码确认页完成 -->
       <view v-if="isAuthenticated" class="profile-card__scan" @click.stop="emit('scan')">
-        <wd-icon name="scan" size="18" color="var(--color-text-inverse)" />
+        <wd-icon name="scan" size="18" color="var(--color-text-secondary)" />
       </view>
 
       <view v-else class="profile-card__login" @click.stop="emit('login')">
-        <wd-button custom-class="profile-card__login-button" size="small">立即登录</wd-button>
+        <wd-button size="medium">立即登录</wd-button>
       </view>
     </view>
   </view>
@@ -126,16 +126,19 @@ const emit = defineEmits<{
 .profile-card__name {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 36rpx;
   font-weight: 700;
-  color: var(--color-text-inverse);
+  color: var(--color-text);
+  white-space: nowrap;
 }
 
 .profile-card__hint {
   display: block;
   margin-top: 14rpx;
   font-size: 24rpx;
-  color: var(--color-text-inverse);
+  color: var(--color-text-secondary);
 }
 
 .profile-card__tags {
@@ -164,25 +167,16 @@ const emit = defineEmits<{
   margin-left: auto;
 }
 
-.profile-card__login-button {
-  flex-shrink: 0;
-  min-width: 156rpx;
-  height: 72rpx;
-  padding: 0 24rpx;
-  font-size: 24rpx;
-  font-weight: 600;
-  border: 0;
-  border-radius: 999rpx;
-}
-
 .profile-card__tag {
   display: inline-flex;
   gap: 8rpx;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
   padding: 6rpx 12rpx;
-  font-size: 22rpx;
-  color: var(--color-text-inverse);
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
   background: var(--color-glass-light);
   border: 1rpx solid var(--color-border-glass);
   border-radius: 12rpx;

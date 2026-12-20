@@ -169,6 +169,7 @@
 </template>
 
 <script lang="ts" setup>
+import { computed, onMounted, ref } from "vue";
 definePage({
   name: "about",
   style: { navigationBarTitleText: "关于系统" },
@@ -321,16 +322,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.about {
-  // 项目名较长时按单元格标题截断，避免撑破右侧内容
-  :deep(.wd-cell__title) {
-    max-width: 360rpx;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
 .about__header {
   display: flex;
   flex-direction: column;

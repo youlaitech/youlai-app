@@ -1,6 +1,8 @@
+import { computed, nextTick, ref } from "vue";
 import { defineStore } from "pinia";
 import { Storage } from "@/utils/storage";
 import { THEME_MODE_KEY, THEME_COLOR_KEY } from "@/constants";
+import { createPalette } from "@/utils/theme";
 import type { ConfigProviderThemeVars } from "@wot-ui/ui";
 
 /**
@@ -21,7 +23,7 @@ export type ThemeMode = "light" | "dark";
  * 预定义的主题色选项
  */
 export const themeColorOptions: ThemeColorOption[] = [
-  { name: "默认蓝", value: "blue", primary: "#165DFF" },
+  { name: "默认蓝", value: "blue", primary: "#305DDD" },
   { name: "活力橙", value: "orange", primary: "#FF7D00" },
   { name: "薄荷绿", value: "green", primary: "#07C160" },
   { name: "樱花粉", value: "pink", primary: "#FF69B4" },
@@ -29,35 +31,37 @@ export const themeColorOptions: ThemeColorOption[] = [
   { name: "朱砂红", value: "red", primary: "#FF4757" },
 ];
 
-interface ProviderThemeVars extends ConfigProviderThemeVars {
-  colorTheme: string;
-}
-
 /**
  * 主题状态管理 Store
  */
 export const useThemeStore = defineStore("theme", () => {
-  // 状态
-
-  // 当前主题模式
   const themeMode = ref<ThemeMode>(Storage.get<ThemeMode>(THEME_MODE_KEY, "light"));
-
-  // 已选主题色选项
   const selectedThemeColor = ref<ThemeColorOption>(
     Storage.get<ThemeColorOption>(THEME_COLOR_KEY, themeColorOptions[0]),
   );
-
-  // 传入 Wot UI 的主题色变量
-  const themeVars = computed<ProviderThemeVars>(() => ({
-    colorTheme: selectedThemeColor.value.primary,
-  }));
-
-  // 计算属性
-
-  // 是否为暗黑模式
   const isDark = computed(() => themeMode.value === "dark");
-
-  // 方法
+  const palette = computed(() => createPalette(selectedThemeColor.value.primary, isDark.value));
+  const themeVars = computed<ConfigProviderThemeVars>(() => ({
+    primary1: "var(--color-primary-soft)",
+    primary2: "var(--color-primary-alpha-20)",
+    primary5: palette.value.primary,
+    primary6: palette.value.primary,
+    primary7: palette.value.button,
+    filledOppo: "var(--color-bg-card)",
+    textMain: "var(--color-text)",
+    textSecondary: "var(--color-text-secondary)",
+    buttonPrimaryBg: palette.value.button,
+    buttonRadiusMain: "22rpx",
+    cellBgActive: "var(--color-fill-2)",
+    cellBorderColor: "var(--color-border-light)",
+    tabbarHeight: "56px",
+    tabbarItemTitleFontSize: "12px",
+    tabbarItemColorInactive: "var(--color-text-secondary)",
+    searchInputRadius: "20rpx",
+    searchInputHeight: "80rpx",
+    searchPlaceholderColor: "var(--color-text-placeholder)",
+    fabZIndex: "6",
+  }));
 
   /**
    * 按当前主题状态同步导航栏颜色
@@ -65,7 +69,7 @@ export const useThemeStore = defineStore("theme", () => {
   const syncNavigationBarTheme = () => {
     uni.setNavigationBarColor({
       frontColor: themeMode.value === "light" ? "#000000" : "#ffffff",
-      backgroundColor: themeMode.value === "light" ? "#ffffff" : "#1f2937",
+      backgroundColor: themeMode.value === "light" ? "#ffffff" : "#1c283c",
       fail: () => {},
     });
   };
@@ -112,6 +116,7 @@ export const useThemeStore = defineStore("theme", () => {
     themeMode,
     selectedThemeColor,
     themeVars,
+    palette,
 
     // 计算属性
     isDark,

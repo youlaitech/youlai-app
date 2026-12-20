@@ -1,109 +1,105 @@
-import { reactive, ref, type Ref } from "vue";
+import { computed, reactive, ref, type Ref } from "vue";
 import { useToast } from "@wot-ui/ui";
 import type { WdFormRef } from "@/utils/form-schema";
 import { getErrorMessage } from "@/utils/error";
+import { hasPermission } from "@/utils/permission";
 
-/**
- * 表单弹窗依赖的表单引用、数据与接口
- */
-interface FormDialogOptions<F extends { id?: string }> {
-  /** 表单组件引用，用于校验与重置 */
+type FormModel = { id?: string | number };
+type FormId<F extends FormModel> = NonNullable<F["id"]>;
+
+interface FormDialogOptions<F extends FormModel> {
   formRef: Ref<WdFormRef | undefined>;
-  /** 表单数据，关闭时原地重置为初始值 */
   formData: F;
-  /** 新增时的初始值 */
   initialFormData: F;
-  /** 按 id 拉取详情，返回值合并进表单 */
-  loadDetail: (id: string) => Promise<Partial<F>>;
-  /** 新增提交 */
+  permissions: { create: string; update: string };
+  loadDetail: (id: FormId<F>) => Promise<Partial<F>>;
   create: (data: F) => Promise<unknown>;
-  /** 修改提交 */
-  update: (id: string, data: F) => Promise<unknown>;
-  /** 弹窗打开后、加载详情前的补充初始化 */
+  update: (id: FormId<F>, data: F) => Promise<unknown>;
   onOpen?: () => void;
-  /** 提交前的业务校验，返回 false 中止提交 */
+  loadOptions?: () => Promise<OptionType[]>;
+  onOptionsLoaded?: (options: OptionType[]) => void;
   beforeSubmit?: () => boolean;
-  /** 提交成功后刷新列表 */
-  onSubmitted?: () => void;
+  onSubmitted: () => void;
 }
 
 /**
- * 表单弹窗的开关、提交与重置，收敛列表页重复的分页表单流程
+ * 编辑权限与提交权限共用同一来源
+ * 每次重新打开（包括同一条记录）都废弃旧请求
  */
-export function useFormDialog<F extends { id?: string }>(options: FormDialogOptions<F>) {
-  const {
-    formRef,
-    formData,
-    initialFormData,
-    loadDetail,
-    create,
-    update,
-    onOpen,
-    beforeSubmit,
-    onSubmitted,
-  } = options;
+export function useFormDialog<F extends FormModel>(options: FormDialogOptions<F>) {
+  const { formRef, formData, initialFormData, permissions } = options;
   const toast = useToast();
-  const dialog = reactive({ visible: false });
+  const visible = ref(false);
+  const isLoading = ref(false);
   const isSubmitting = ref(false);
+  const canCreate = computed(() => hasPermission(permissions.create));
+  const canEdit = computed(() => hasPermission(permissions.update));
+  let sessionId = 0;
+  let recordId: FormId<F> | undefined;
 
-  /**
-   * 打开弹窗，传入 id 时加载详情回填
-   */
-  async function open(id?: string) {
+  function canSave(id?: FormId<F>) {
+    return id == null ? canCreate.value : canEdit.value;
+  }
+
+  function close() {
+    sessionId++;
+    visible.value = false;
+    isLoading.value = false;
+    isSubmitting.value = false;
     formRef.value?.reset();
     Object.assign(formData, initialFormData);
-    dialog.visible = true;
-    onOpen?.();
+  }
 
-    if (!id) return;
-
+  async function open(id?: FormId<F>) {
+    if (!canSave(id)) return;
+    close();
+    const session = sessionId;
+    recordId = id;
     formData.id = id;
+    options.onOpen?.();
+    visible.value = true;
+    if (id == null && !options.loadOptions) return;
+
+    isLoading.value = true;
     try {
-      const detail = await loadDetail(id);
-      // 连续打开不同记录时，只回填最后一次请求的数据
-      if (formData.id !== id) return;
-      Object.assign(formData, detail, { id });
+      const [detail, choices] = await Promise.all([
+        id == null ? undefined : options.loadDetail(id),
+        options.loadOptions?.(),
+      ]);
+      if (session !== sessionId) return;
+      if (detail) Object.assign(formData, detail, { id });
+      if (choices) options.onOptionsLoaded?.(choices);
     } catch (error) {
+      if (session !== sessionId) return;
       toast.error(getErrorMessage(error, "加载失败"));
       close();
+    } finally {
+      if (session === sessionId) isLoading.value = false;
     }
   }
 
-  /**
-   * 校验通过后按 id 判断新增或修改，成功后关闭弹窗并刷新列表
-   */
-  function submit() {
-    formRef.value?.validate().then(({ valid }: { valid: boolean }) => {
-      if (!valid) return;
-      if (beforeSubmit && !beforeSubmit()) return;
-
-      isSubmitting.value = true;
-      const id = formData.id;
-      const action = id ? update(id, formData) : create(formData);
-
-      action
-        .then(() => {
-          toast.success("操作成功");
-          close();
-          onSubmitted?.();
-        })
-        .catch((error) => {
-          toast.error(getErrorMessage(error, "保存失败"));
-        })
-        .finally(() => {
-          isSubmitting.value = false;
-        });
-    });
+  async function submit() {
+    if (!visible.value || isSubmitting.value || isLoading.value || !formRef.value) return;
+    const session = sessionId;
+    const id = recordId;
+    // 校验也可能异步执行，必须在 validate 之前锁住本次提交
+    isSubmitting.value = true;
+    try {
+      const { valid } = await formRef.value.validate();
+      if (session !== sessionId || !valid || !canSave(id)) return;
+      if (options.beforeSubmit?.() === false) return;
+      if (id == null) await options.create({ ...formData });
+      else await options.update(id, { ...formData });
+      if (session !== sessionId) return;
+      toast.success("操作成功");
+      close();
+      options.onSubmitted();
+    } catch (error) {
+      if (session === sessionId) toast.error(getErrorMessage(error, "保存失败"));
+    } finally {
+      if (session === sessionId) isSubmitting.value = false;
+    }
   }
 
-  /**
-   * 关闭弹窗并清空表单，避免下次打开残留上次输入
-   */
-  function close() {
-    dialog.visible = false;
-    formRef.value?.reset();
-    Object.assign(formData, initialFormData);
-  }
-
-  return { dialog, isSubmitting, open, submit, close };
+  return reactive({ visible, canCreate, canEdit, isLoading, isSubmitting, open, submit, close });
 }

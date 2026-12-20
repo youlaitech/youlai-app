@@ -20,6 +20,8 @@
 </template>
 
 <script lang="ts" setup>
+import { ref } from "vue";
+import { useToast } from "@wot-ui/ui";
 const toast = useToast();
 const activeNames = ref(["0"]); // 默认展开第一项
 

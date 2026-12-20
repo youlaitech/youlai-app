@@ -63,12 +63,10 @@ export default [
       eqeqeq: ["error", "always", { null: "ignore" }],
       "no-multi-spaces": "error",
       "no-multiple-empty-lines": ["error", { max: 1, maxBOF: 0, maxEOF: 0 }],
-      // 未定义与未使用由 TypeScript 检查兜底
+      // TypeScript 检查未定义变量，未使用变量由 TS 版 ESLint 规则检查
       "no-unused-vars": "off",
       "no-undef": "off",
       "no-redeclare": "off",
-      // 项目内多处直接调用 Object.prototype 方法
-      "no-prototype-builtins": "off",
     },
   },
 
@@ -117,9 +115,8 @@ export default [
     rules: {
       // 条件编译块（#ifdef）在静态分析里表现为"赋值后立即覆盖"，规则不适用
       "no-useless-assignment": "off",
-      "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         {
           argsIgnorePattern: "^_",
           varsIgnorePattern: "^[A-Z0-9_]+$",

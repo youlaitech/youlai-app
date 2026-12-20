@@ -10,6 +10,7 @@ const AnalyticsAPI = {
     return request<VisitSummary>({
       url: `${ANALYTICS_BASE_URL}/visits/summary`,
       method: "GET",
+      anonymous: true,
     });
   },
 
@@ -21,6 +22,7 @@ const AnalyticsAPI = {
       url: `${ANALYTICS_BASE_URL}/visits/trend`,
       method: "GET",
       data: queryParams,
+      anonymous: true,
     });
   },
 

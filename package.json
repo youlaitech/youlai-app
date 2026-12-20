@@ -1,6 +1,6 @@
 {
   "name": "youlai-app",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "private": true,
   "engines": {
     "node": ">=22.12.0"
@@ -46,16 +46,17 @@
     "build:quickapp-webview-huawei": "uni build -p quickapp-webview-huawei",
     "build:quickapp-webview-union": "uni build -p quickapp-webview-union",
     "type-check": "vue-tsc -b",
-    "check": "pnpm type-check && pnpm lint:eslint:check && pnpm format:check && pnpm lint:stylelint:check",
-    "lint:eslint:check": "eslint \"src/**/*.{vue,ts}\" vite.config.ts unocss.config.ts pages.config.ts eslint.config.mjs",
-    "lint:eslint": "eslint --cache \"src/**/*.{vue,ts}\" vite.config.ts unocss.config.ts pages.config.ts eslint.config.mjs --fix",
-    "lint:prettier": "prettier --write --no-error-on-unmatched-pattern \"src/**/*.{ts,vue,scss,css,json}\" \"*.{ts,cjs,mjs,json,yaml}\"",
-    "lint:stylelint:check": "stylelint  \"**/*.{css,scss,vue,html}\"",
-    "lint:stylelint": "stylelint  \"**/*.{css,scss,vue,html}\" --fix",
+    "test": "vitest run",
+    "check": "pnpm type-check && pnpm test && pnpm lint:eslint:check && pnpm format:check && pnpm lint:stylelint:check",
+    "lint:eslint:check": "eslint --max-warnings 0 \"src/**/*.{vue,ts}\" tests vitest.config.ts vite.config.ts unocss.config.ts pages.config.ts eslint.config.mjs",
+    "lint:eslint": "eslint --cache \"src/**/*.{vue,ts}\" tests vitest.config.ts vite.config.ts unocss.config.ts pages.config.ts eslint.config.mjs --fix",
+    "lint:prettier": "prettier --write --no-error-on-unmatched-pattern \"src/**/*.{ts,vue,scss,css,json}\" \"tests/**/*.ts\" \"*.{ts,cjs,mjs,json,yaml}\"",
+    "lint:stylelint:check": "stylelint \"**/*.{css,scss,vue,html}\"",
+    "lint:stylelint": "stylelint \"**/*.{css,scss,vue,html}\" --fix",
     "lint:lint-staged": "lint-staged",
     "prepare": "husky",
     "commit": "git-cz",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"src/**/*.{ts,vue,scss,css,json}\" \"*.{ts,cjs,mjs,json,yaml}\""
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"src/**/*.{ts,vue,scss,css,json}\" \"tests/**/*.ts\" \"*.{ts,cjs,mjs,json,yaml}\""
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,vue}": [
@@ -106,7 +107,7 @@
     "@dcloudio/vite-plugin-uni": "3.0.0-4020420240722002",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.5",
-    "@uni-helper/uni-types": "1.0.0-alpha.6",
+    "@uni-helper/uni-types": "1.6.0",
     "@uni-helper/vite-plugin-uni-components": "^0.2.3",
     "@uni-helper/vite-plugin-uni-layouts": "^0.1.11",
     "@uni-helper/vite-plugin-uni-pages": "^0.3.24",
@@ -137,6 +138,7 @@
     "unocss-preset-weapp": "^0.62.2",
     "unplugin-auto-import": "^0.18.6",
     "vite": "^6.3.2",
+    "vitest": "^3.2.7",
     "vue-eslint-parser": "^10.4.1",
     "vue-tsc": "^2.2.0"
   },

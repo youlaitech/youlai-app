@@ -20,10 +20,8 @@
   },
   "vueCompilerOptions": {
     // uni-app 组件类型插件
-    "plugins": ["@uni-helper/uni-types/volar-plugin"],
-    // @wot-ui/ui 的 wd-button 与 uni-types 的 button open-type 类型冲突，模板检查只能整体关闭
-    "skipTemplateCodegen": true
+    "plugins": ["@uni-helper/uni-types/volar-plugin"]
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "src/**/*.vue"],
   "exclude": ["node_modules", "dist"]
 }

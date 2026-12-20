@@ -3,26 +3,25 @@
     <view class="pt-20rpx">
       <wd-card v-if="userProfile">
         <wd-cell-group border>
-          <wd-cell title="头像" center is-link>
-            <view class="avatar-cell__avatar">
-              <view v-if="!userProfile.avatar" class="avatar-cell__img" @click="handleAvatarUpload">
-                <wd-icon name="camera-fill" custom-class="avatar-cell__img-icon" />
-              </view>
+          <wd-cell title="头像" center is-link @click="chooseAvatar">
+            <view class="flex justify-end">
               <image
                 v-if="userProfile.avatar"
-                class="avatar-cell__img"
+                class="profile-avatar"
                 :src="userProfile.avatar"
-                mode="aspectFit"
-                @click="handleAvatarUpload"
+                mode="aspectFill"
               />
+              <view v-else class="profile-avatar flex-center">
+                <wd-icon name="camera-fill" color="var(--color-text-secondary)" />
+              </view>
             </view>
           </wd-cell>
-          <wd-cell title="昵称" :value="userProfile.nickname" is-link @click="openProfilePopup()" />
+          <wd-cell title="昵称" :value="userProfile.nickname" is-link @click="openProfileEditor" />
           <wd-cell
             title="性别"
             :value="userProfile.gender === 1 ? '男' : userProfile.gender === 2 ? '女' : '未知'"
             is-link
-            @click="openProfilePopup()"
+            @click="openProfileEditor"
           />
           <wd-cell title="用户名" :value="userProfile.username" />
           <wd-cell title="部门" :value="userProfile.deptName" />
@@ -32,30 +31,28 @@
       </wd-card>
     </view>
 
-    <!--头像裁剪-->
     <wd-img-cropper
       v-if="isCropperVisible"
       v-model="isCropperVisible"
-      :img-src="originalSrc"
-      @confirm="handleAvatarConfirm"
+      :img-src="originalImageSrc"
+      @confirm="uploadAvatar($event.tempFilePath)"
     />
 
-    <!--用户信息编辑弹出框-->
-    <wd-popup v-if="popup.visible" v-model="popup.visible" position="bottom">
+    <wd-popup v-if="isEditorVisible" v-model="isEditorVisible" position="bottom">
       <wd-form
-        ref="userProfileFormRef"
-        :model="userProfileForm"
+        ref="profileFormRef"
+        :model="profileForm"
         :schema="rules"
         title-width="160rpx"
         custom-class="pt-40rpx"
       >
         <wd-cell-group border>
           <wd-form-item prop="nickname" title="昵称" required>
-            <wd-input v-model="userProfileForm.nickname" placeholder="请输入昵称" />
+            <wd-input v-model="profileForm.nickname" placeholder="请输入昵称" />
           </wd-form-item>
           <wd-form-item prop="gender" title="性别" required center>
             <wd-radio-group
-              v-model="userProfileForm.gender"
+              v-model="profileForm.gender"
               type="button"
               class="leading-none text-left"
             >
@@ -65,15 +62,21 @@
           </wd-form-item>
         </wd-cell-group>
         <view class="p-24rpx">
-          <wd-button size="large" block @click="handleSubmit">提交</wd-button>
+          <wd-button size="large" block :loading="isSubmitting" @click="submitProfile">
+            提交
+          </wd-button>
         </view>
       </wd-form>
     </wd-popup>
   </view>
 </template>
 <script setup lang="ts">
-import UserAPI, { type UserProfile, UserProfileForm } from "@/api/user";
-import FileAPI, { type FileInfo } from "@/api/file";
+import { onLoad } from "@dcloudio/uni-app";
+import { reactive, ref } from "vue";
+import { useToast } from "@wot-ui/ui";
+import UserAPI, { type UserProfile, type UserProfileForm } from "@/api/user";
+import { useUserStore } from "@/store/modules/user";
+import { useAvatarPicker } from "./useAvatarPicker";
 import { ensureAuthenticated } from "@/utils/auth";
 import { getErrorMessage } from "@/utils/error";
 import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
@@ -84,146 +87,66 @@ definePage({
 });
 
 const toast = useToast();
-const originalSrc = ref<string>("");
-const isCropperVisible = ref(false);
+const userStore = useUserStore();
 const userProfile = ref<UserProfile>();
+const isEditorVisible = ref(false);
+const isSubmitting = ref(false);
+const profileForm = reactive<UserProfileForm>({});
+const profileFormRef = ref<WdFormRef>();
+const { originalImageSrc, isCropperVisible, chooseAvatar, uploadAvatar } = useAvatarPicker(
+  (avatar) => saveProfile({ avatar }),
+);
 
-// 加载用户资料
-const loadUserProfile = async () => {
-  userProfile.value = await UserAPI.getProfile();
-};
-
-/**
- * 头像选择
- */
-function handleAvatarUpload() {
-  uni.chooseImage({
-    count: 1,
-    success: (res) => {
-      originalSrc.value = res.tempFilePaths[0];
-      isCropperVisible.value = true;
-    },
-  });
-}
-// 头像裁剪完成事件：载荷是裁剪后的临时文件路径
-interface ImgCropperConfirmEvent {
-  tempFilePath: string;
-}
-
-function handleAvatarConfirm(event: ImgCropperConfirmEvent) {
-  const { tempFilePath } = event;
-  FileAPI.upload(tempFilePath)
-    .then((fileInfo: FileInfo) => {
-      const avatarForm: UserProfileForm = {
-        avatar: fileInfo.url,
-      };
-      // 头像路径保存至后端
-      return UserAPI.updateProfile(avatarForm);
-    })
-    .then(() => {
-      toast.info("头像上传成功");
-      loadUserProfile();
-    })
-    .catch((error) => {
-      toast.info(getErrorMessage(error, "头像上传失败"));
-    });
-}
-
-// 本页面中所有的校验规则
 const rules = toFormSchema({
   nickname: [{ required: true, message: "请填写昵称" }],
   gender: [{ required: true, message: "请选择性别" }],
 });
 
-const popup = reactive({
-  visible: false,
-});
-
-const userProfileForm = reactive<UserProfileForm>({});
-const userProfileFormRef = ref<WdFormRef>();
-
-// 打开资料编辑弹窗，并用当前资料回填表单
-const openProfilePopup = () => {
-  popup.visible = true;
-  userProfileForm.nickname = userProfile.value?.nickname;
-  userProfileForm.gender = userProfile.value?.gender;
-};
-
-/**
- * 提交表单
- */
-function handleSubmit() {
-  userProfileFormRef.value?.validate().then(({ valid }: { valid: boolean }) => {
-    if (valid) {
-      UserAPI.updateProfile(userProfileForm).then(() => {
-        toast.info("账号资料修改成功");
-        popup.visible = false;
-        loadUserProfile();
-      });
-    }
-  });
+function openProfileEditor() {
+  if (!userProfile.value || isSubmitting.value) return;
+  const { nickname, gender } = userProfile.value;
+  Object.assign(profileForm, { nickname, gender });
+  isEditorVisible.value = true;
 }
 
-// 检查登录状态
-onLoad(() => {
-  if (!ensureAuthenticated()) return;
+async function saveProfile(changes: UserProfileForm) {
+  await UserAPI.updateProfile(changes);
+  if (userProfile.value) Object.assign(userProfile.value, changes);
+  // “我的”页读取登录缓存，刷新失败时已保存的资料无需重复提交
+  userStore.loadUserInfo().catch(() => toast.warning("资料已保存，个人中心暂未同步"));
+}
 
-  // #ifdef H5
-  document.addEventListener("touchstart", handleTouchStart, { passive: false });
-  document.addEventListener("touchmove", handleTouchMove, { passive: false });
-  // #endif
-  loadUserProfile();
-});
-
-// 页面销毁前移除事件监听
-onBeforeUnmount(() => {
-  // #ifdef H5
-  document.removeEventListener("touchstart", handleTouchStart);
-  document.removeEventListener("touchmove", handleTouchMove);
-  // #endif
-});
-/**
- * 禁用浏览器双指缩放，使头像裁剪时双指缩放能够起作用
- */
-function handleTouchStart(event: TouchEvent) {
-  if (event.touches.length > 1) {
-    event.preventDefault();
+async function submitProfile() {
+  if (isSubmitting.value || !profileFormRef.value) return;
+  isSubmitting.value = true;
+  try {
+    const { valid } = await profileFormRef.value.validate();
+    if (!valid) return;
+    await saveProfile({ ...profileForm });
+    isEditorVisible.value = false;
+    toast.success("账号资料修改成功");
+  } catch (error) {
+    toast.error(getErrorMessage(error, "资料保存失败"));
+  } finally {
+    isSubmitting.value = false;
   }
 }
-/**
- * 禁用浏览器下拉刷新，使头像裁剪时能够移动图片
- */
-function handleTouchMove(event: TouchEvent) {
-  event.preventDefault();
-}
+
+onLoad(async () => {
+  if (!ensureAuthenticated()) return;
+  try {
+    userProfile.value = await UserAPI.getProfile();
+  } catch (error) {
+    toast.error(getErrorMessage(error, "资料加载失败"));
+  }
+});
 </script>
+
 <style lang="scss" scoped>
-// 头像行内容较高，需显式居中
-:deep(.wd-cell__body) {
-  align-items: center;
-}
-
-.avatar-cell__avatar {
-  display: flex;
-  align-items: center;
-  // 小程序端不支持 justify-content: right
-  justify-content: flex-end;
-  width: 100%;
-}
-
-.avatar-cell__img {
-  position: relative;
+.profile-avatar {
   width: 112rpx;
   height: 112rpx;
   background-color: var(--color-fill-1);
   border-radius: 50%;
-}
-
-.avatar-cell__img-icon {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  color: var(--color-text-inverse);
-  transform: translate(-50%, -50%);
 }
 </style>

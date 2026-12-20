@@ -1,3 +1,4 @@
+import { useToast } from "@wot-ui/ui";
 import { ensureAuthenticated } from "@/utils/auth";
 
 /**

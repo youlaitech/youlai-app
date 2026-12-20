@@ -35,7 +35,6 @@ body {
 // 2. tabbar layout 自动包裹 .page.page--tabbar —— tab 页：全出血 + 底部 tabbar 高度补偿
 // 3. blank layout 不包裹 —— 全出血页（登录/扫码确认/webview/监控）在 definePage 声明 layout: "blank"，
 //    页面自行管理背景与高度；状态栏/胶囊避让统一用 app-navbar 的 placeholder
-// 4. 唯一例外：work 页在 tabbar layout 下需要横向内边距，用工具类包裹（见该页注释）
 .page {
   box-sizing: border-box;
   min-height: 100vh;
@@ -48,17 +47,6 @@ body {
 
 .page--tabbar {
   padding: 0 0 calc(var(--wot-tabbar-height, 50px) + env(safe-area-inset-bottom));
-}
-
-// 筛选栏
-.filter-bar {
-  display: flex;
-  align-items: center;
-  height: 72rpx;
-  margin-top: 16rpx;
-  overflow: hidden;
-  background: var(--color-bg-card);
-  border-radius: 16rpx;
 }
 
 // 弹窗底部按钮：按钮用 block 撑满，容器只负责排列与间距
@@ -85,44 +73,6 @@ body {
   font-weight: bold;
   color: var(--wot-text-main);
   text-align: center;
-}
-
-// 列表页悬浮新增按钮（wd-fab 的 trigger 插槽）：纯图标圆形按钮
-.work-fab-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 96rpx;
-  height: 96rpx;
-  color: var(--color-text-inverse);
-  background: var(--color-primary);
-  border-radius: 50%;
-  box-shadow: var(--shadow-lg);
-
-  &:active {
-    opacity: 0.9;
-    transform: scale(0.96);
-  }
-}
-
-// 列表卡片右侧圆形图标操作按钮（88rpx 触控热区，配合 hover-class="item-action--hover"）
-.item-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 50%;
-}
-
-.item-action--hover {
-  background: rgba(var(--color-text-placeholder-rgb), 0.16);
-}
-
-// 列表卡片底部时间戳
-.item-time {
-  font-size: 24rpx;
-  color: var(--color-text-placeholder);
 }
 
 // 语义色工具类：unocss 只生成 bg-/text-/border- 前缀，color-* 系列统一在这里提供

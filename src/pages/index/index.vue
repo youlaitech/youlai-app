@@ -1,96 +1,81 @@
 <template>
-  <view>
-    <!-- 轮播图：height 控制轨道与图片高度，custom-style 给根节点确定高度（小程序内部 scroll-view 用 100%） -->
-    <view class="relative">
-      <wd-swiper
-        v-model:current="activeSlideIndex"
-        custom-style="height: 420rpx"
-        height="420rpx"
-        :list="swiperList"
-        autoplay
-      />
-      <view class="hero-fade"></view>
+  <view class="home">
+    <view class="home__hero">
+      <image class="home__landscape" src="/static/images/landscape.svg" mode="aspectFit" />
+      <view class="home__title">今日概览</view>
+      <view class="home__date">{{ today }}</view>
     </view>
-
-    <!-- 快捷导航 -->
-    <view class="quick-nav-card">
-      <wd-grid clickable :column="4">
-        <wd-grid-item
-          v-for="(item, index) in quickNavList"
-          :key="index"
-          @click="handleNavItemClick(item)"
+    <view class="home__body">
+      <view class="overview">
+        <view v-if="summaryFailed" class="overview__state">
+          <wd-button variant="text" @click="loadSummary">概览加载失败，点击重试</wd-button>
+        </view>
+        <view v-else-if="!summary" class="overview__state"><wd-loading /></view>
+        <template v-else>
+          <view v-for="metric in metrics" :key="metric.label" class="metric">
+            <view class="metric__label">
+              <image class="metric__icon" :src="metric.icon" mode="aspectFit" />
+              {{ metric.label }}
+            </view>
+            <view class="metric__value">{{ metric.value }}</view>
+            <view class="metric__change">
+              <text v-if="metric.rate != null" class="mr-8rpx">较昨日</text>
+              <text :class="growthTone(metric.rate)">
+                {{ formatGrowthRate(metric.rate, metric.yesterday) }}
+              </text>
+            </view>
+          </view>
+        </template>
+      </view>
+      <view class="home__shortcuts">
+        <work-grid :items="quickNavList" />
+        <view
+          class="notice"
+          @click="navigate({ kind: 'route', url: '/subPages/work/notice/index' })"
         >
-          <view class="quick-nav-card__item">
-            <image class="quick-nav-card__icon" :src="item.icon" mode="aspectFit" />
-            <text class="quick-nav-card__label">{{ item.title }}</text>
-          </view>
-        </wd-grid-item>
-      </wd-grid>
-    </view>
-
-    <!-- 通知公告 -->
-    <view class="notice-bar" @click="handleNoticeClick">
-      <view class="notice-bar__icon">
-        <wd-icon name="notification" size="32rpx" color="var(--color-primary)" />
-      </view>
-      <view class="notice-bar__content">
-        <text class="notice-bar__text">{{ noticeText || "暂无通知公告" }}</text>
-      </view>
-    </view>
-
-    <!-- 数据统计 -->
-    <view class="home__stats">
-      <view class="stat-card stat-card--uv">
-        <image class="stat-card__icon" src="/static/icons/uv.svg" mode="aspectFit" />
-        <view class="stat-card__header">
-          <text class="stat-card__label">访客数</text>
-          <text class="stat-card__trend" :class="growthTone(visitSummary.uvGrowthRate)">
-            {{ formatGrowthRate(visitSummary.uvGrowthRate, visitSummary.yesterdayUv) }}
-          </text>
-        </view>
-        <text class="stat-card__num">{{ visitSummary.todayUv }}</text>
-      </view>
-      <view class="stat-card">
-        <image class="stat-card__icon" src="/static/icons/pv.svg" mode="aspectFit" />
-        <view class="stat-card__header">
-          <text class="stat-card__label">浏览量</text>
-          <text class="stat-card__trend" :class="growthTone(visitSummary.pvGrowthRate)">
-            {{ formatGrowthRate(visitSummary.pvGrowthRate, visitSummary.yesterdayPv) }}
-          </text>
-        </view>
-        <text class="stat-card__num">{{ visitSummary.todayPv }}</text>
-      </view>
-    </view>
-
-    <!-- 访问趋势图表 -->
-    <view class="chart-wrapper">
-      <view class="chart-wrapper__header">
-        <text class="chart-wrapper__title">访问趋势</text>
-        <view class="segment-control">
-          <view
-            class="segment-control__item"
-            :class="{ 'is-active': trendDays === 7 }"
-            @click="switchRange(7)"
-          >
-            近7天
-          </view>
-          <view
-            class="segment-control__item"
-            :class="{ 'is-active': trendDays === 15 }"
-            @click="switchRange(15)"
-          >
-            近15天
-          </view>
+          <wd-icon name="notification" size="18" color="var(--color-primary)" />
+          <text class="notice__text">{{ isAuthenticated ? noticeText : "登录查看通知公告" }}</text>
+          <wd-icon name="right" size="14" color="var(--color-text-secondary)" />
         </view>
       </view>
-      <view class="chart-wrapper__canvas">
-        <qiun-data-charts
-          type="area"
-          :chart-data="chartData"
-          :opts="chartOpts"
-          background="transparent"
-          :canvas2d="true"
-        />
+      <view class="trend">
+        <view class="trend__header">
+          <text class="trend__title">访问趋势</text>
+          <view class="range">
+            <view
+              v-for="days in [7, 15]"
+              :key="days"
+              class="range__item"
+              :class="{ 'range__item--active': trendDays === days }"
+              @click="trendDays !== days && loadTrend(days)"
+            >
+              近{{ days }}天
+            </view>
+          </view>
+        </view>
+        <view class="trend__chart">
+          <view v-if="trendState !== 'ready'" class="trend__state">
+            <wd-loading v-if="trendState === 'loading'" />
+            <wd-button v-else-if="trendState === 'error'" variant="text" @click="loadTrend()">
+              趋势加载失败，点击重试
+            </wd-button>
+            <text v-else>暂无访问数据</text>
+          </view>
+          <qiun-data-charts
+            v-else
+            type="area"
+            :chart-data="chartData"
+            :opts="chartOpts"
+            background="transparent"
+            :canvas2d="true"
+          />
+        </view>
+        <view class="trend__legend">
+          <view v-for="item in legendItems" :key="item.name" class="trend__legend-item">
+            <view class="trend__legend-mark" :style="{ backgroundColor: item.color }" />
+            <text>{{ item.name }}</text>
+          </view>
+        </view>
       </view>
     </view>
   </view>
@@ -99,13 +84,14 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref } from "vue";
 import dayjs from "dayjs";
+import QiunDataCharts from "@/components/qiun-data-charts/qiun-data-charts.vue";
 import { onHide, onShow } from "@dcloudio/uni-app";
 import { useRealtime } from "@/composables/useRealtime";
 import { useThemeStore, useUserStore } from "@/store";
 import { useNavigation } from "@/composables/useNavigation";
-import { workMenuGroups, type WorkMenuItem } from "@/config/work-menu";
+import { workMenuGroups } from "@/config/work-menu";
 import { isMenuAllowed } from "@/utils/permission";
-import AnalyticsAPI, { type VisitSummary, type VisitTrend } from "@/api/analytics";
+import { useVisitStats } from "@/composables/useVisitStats";
 import NoticeAPI, { type NoticeItem } from "@/api/notice";
 
 definePage({
@@ -123,21 +109,28 @@ let disposed = false;
 const themeStore = useThemeStore();
 const { navigate } = useNavigation();
 
-const activeSlideIndex = ref(0);
-const trendDays = ref(7);
-
-const swiperList = ref(["https://www.youlai.tech/storage/youlai/bg02.png"]);
-
-// 访问汇总数据
-const visitSummary = ref<VisitSummary>({
-  todayUv: 0,
-  yesterdayUv: 0,
-  totalUv: 0,
-  todayPv: 0,
-  yesterdayPv: 0,
-  totalPv: 0,
-  uvGrowthRate: null,
-  pvGrowthRate: null,
+const { summary, summaryFailed, trendState, chartData, trendDays, loadSummary, loadTrend } =
+  useVisitStats();
+const today = ref("");
+const metrics = computed(() => {
+  const data = summary.value;
+  if (!data) return [];
+  return [
+    {
+      label: "访客数",
+      value: data.todayUv,
+      rate: data.uvGrowthRate,
+      yesterday: data.yesterdayUv,
+      icon: "/static/icons/uv.svg",
+    },
+    {
+      label: "浏览量",
+      value: data.todayPv,
+      rate: data.pvGrowthRate,
+      yesterday: data.yesterdayPv,
+      icon: "/static/icons/pv.svg",
+    },
+  ];
 });
 
 // 公告列表：只取前两条拼成滚动文案
@@ -152,33 +145,50 @@ const noticeText = computed(() => {
 
 const isAuthenticated = computed(() => userStore.isAuthenticated);
 
-// 快捷入口最多展示的数量
-const QUICK_NAV_LIMIT = 4;
+// 访客保留常用入口，点击后由统一导航处理登录回跳
+const quickNavList = computed(() =>
+  workMenuGroups
+    .flatMap((group) => group.children)
+    .filter((item) => !isAuthenticated.value || isMenuAllowed(item.perm))
+    .slice(0, 4),
+);
 
-// 登录后按权限筛选入口；未登录时保留入口作为登录引导
-const quickNavList = computed<WorkMenuItem[]>(() => {
-  const result: WorkMenuItem[] = [];
-  for (const group of workMenuGroups) {
-    for (const item of group.children) {
-      if (!isAuthenticated.value || isMenuAllowed(item.perm)) result.push(item);
-      if (result.length >= QUICK_NAV_LIMIT) return result;
-    }
-  }
-  return result;
-});
-
-const chartData = ref({});
+const axisColor = computed(() => (themeStore.isDark ? "#b2c0d6" : "#596980"));
+const seriesColors = computed(() => [
+  themeStore.isDark ? "#4edbb0" : "#0ca789",
+  themeStore.palette.primary,
+]);
+const legendItems = computed(() => [
+  { name: "访客数", color: seriesColors.value[0] },
+  { name: "浏览量", color: seriesColors.value[1] },
+]);
 const chartOpts = computed(() => ({
   // canvas 不认 CSS 变量，系列色与轴标签色按选中色/主题取值
-  color: [themeStore.selectedThemeColor.primary],
-  padding: [20, 0, 20, 0],
-  fontColor: themeStore.isDark ? "#a9aeb8" : "#666666",
-  xAxis: { fontSize: 10, rotateLabel: true, rotateAngle: 30 },
-  yAxis: { disabled: true },
+  color: seriesColors.value,
+  padding: [12, 12, 8, 12],
+  fontColor: axisColor.value,
+  fontSize: 11,
+  dataLabel: false,
+  dataPointShape: false,
+  legend: { show: false },
+  xAxis: {
+    fontColor: axisColor.value,
+    fontSize: 11,
+    labelCount: trendDays.value === 7 ? 7 : 5,
+    disableGrid: true,
+    axisLine: false,
+  },
+  yAxis: {
+    gridType: "dash",
+    dashLength: 4,
+    splitNumber: 4,
+    gridColor: themeStore.isDark ? "#344358" : "#e3eaf4",
+    data: [{ min: 0, tofix: 0 }],
+  },
   extra: {
     area: {
       type: "curve",
-      opacity: 0.2,
+      opacity: 0.12,
       addLine: true,
       width: 2,
       gradient: true,
@@ -245,87 +255,14 @@ onScopeDispose(() => {
   disposed = true;
 });
 
-/**
- * 加载首页访问汇总
- */
-function loadVisitSummary() {
-  AnalyticsAPI.getVisitSummary()
-    .then((data) => (visitSummary.value = data))
-    .catch(() => {});
-}
-
-/**
- * 按所选范围加载访问趋势
- */
-async function loadVisitTrendData() {
-  const endDate = dayjs().format("YYYY-MM-DD");
-  const startDate = dayjs()
-    .subtract(trendDays.value - 1, "day")
-    .format("YYYY-MM-DD");
-  try {
-    const data: VisitTrend = await AnalyticsAPI.getVisitTrend({ startDate, endDate });
-    const points = data.points || [];
-    chartData.value = JSON.parse(
-      JSON.stringify({
-        categories: points.map((point) => dayjs(point.date).format("MM-DD")),
-        series: [
-          { name: "访客数", data: points.map((point) => point.uv) },
-          { name: "浏览量", data: points.map((point) => point.pv) },
-        ],
-      }),
-    );
-  } catch {
-    chartData.value = { categories: [], series: [] };
-  }
-}
-
-/**
- * 检查入口要求并跳转目标页面
- */
-function handleNavItemClick(item: WorkMenuItem) {
-  if (!isAuthenticated.value) {
-    navigateToLogin();
-    return;
-  }
-  navigate(item);
-}
-
-/**
- * 进入登录页面
- */
-function navigateToLogin() {
-  const pages = getCurrentPages();
-  const currentPage = pages[pages.length - 1];
-  const redirect = encodeURIComponent(`/${currentPage.route}`);
-  uni.navigateTo({ url: `/pages/login/index?redirect=${redirect}` });
-}
-
-/**
- * 进入通知页面，未登录时先跳转登录
- */
-function handleNoticeClick() {
-  if (!isAuthenticated.value) {
-    navigateToLogin();
-    return;
-  }
-  uni.navigateTo({ url: "/subPages/work/notice/index" });
-}
-
-/**
- * 切换统计范围并更新趋势
- */
-function switchRange(value: number) {
-  if (trendDays.value === value) return;
-  trendDays.value = value;
-  loadVisitTrendData();
-}
-
 // onShow 首次进入同样触发，统一在此加载统计数据（切回 tab 时自动刷新）
 onShow(() => {
+  const date = dayjs();
+  today.value = date.format("M月D日") + "  星期" + "日一二三四五六"[date.day()];
   pageVisible = true;
   loadNoticeData();
-  loadVisitSummary();
-  loadVisitTrendData();
+  loadSummary();
+  loadTrend();
 });
 onHide(() => {
   pageVisible = false;
@@ -333,219 +270,171 @@ onHide(() => {
 </script>
 
 <style lang="scss" scoped>
-.hero-fade {
+.home {
+  padding-bottom: 32rpx;
+}
+.home__hero {
+  position: relative;
+  padding: calc(var(--status-bar-height, 0px) + 72rpx) var(--page-gutter) 86rpx;
+  background: linear-gradient(115deg, var(--color-primary-soft), var(--color-primary-alpha-20));
+}
+.home__landscape {
   position: absolute;
   right: 0;
   bottom: 0;
-  left: 0;
-  z-index: var(--z-sticky);
-  height: 120rpx;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    var(--color-bg-page) 60%,
-    var(--color-bg-page) 100%
-  );
+  width: 440rpx;
+  height: 220rpx;
+  opacity: 0.86;
 }
-
-/* 统计卡片网格：一组布局样式集中在这里，模板只留一个语义类 */
-.home__stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20rpx;
-  margin: 24rpx var(--page-gutter);
+.home__title {
+  font-size: 48rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
 }
-
-.chart-wrapper {
-  box-sizing: border-box;
-  margin: 24rpx var(--page-gutter);
-  overflow: hidden;
-  background: var(--color-bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-sm);
-
-  &__canvas {
-    box-sizing: border-box;
-    width: 100%;
-    height: 600rpx;
-    padding: 0 16rpx;
-  }
-
-  &__header {
-    display: flex;
-    gap: 24rpx;
-    align-items: center;
-    justify-content: space-between;
-    padding: 28rpx 24rpx 8rpx;
-  }
-
-  &__title {
-    font-size: 32rpx;
-    font-weight: 600;
-    color: var(--color-text);
-  }
-}
-
-.segment-control {
-  display: inline-flex;
-  align-items: center;
-  padding: 4rpx;
-  background: var(--color-fill-1);
-  border: 1rpx solid var(--color-border);
-  border-radius: 12rpx;
-}
-
-.segment-control__item {
-  padding: 8rpx 20rpx;
-  font-size: 24rpx;
-  font-weight: 500;
+.home__date {
+  font-size: 26rpx;
   color: var(--color-text-secondary);
-  border-radius: 8rpx;
-  transition: all 0.2s ease;
 }
-
-.segment-control__item.is-active {
-  color: var(--color-text-inverse);
-  background: var(--color-primary);
-}
-
-.quick-nav-card {
-  position: relative;
-  z-index: var(--z-sticky);
-  padding: 16rpx 8rpx;
-  margin: 24rpx var(--page-gutter);
-  margin-top: -120rpx;
-  overflow: hidden;
-  background: var(--color-bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-md);
-  /* 网格项背景交给卡片本身，避免 wot 深色模式默认黑底 */
-  --wot-grid-item-bg: transparent;
-
-  &__item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 16rpx 8rpx 20rpx;
-  }
-
-  &__icon {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 18rpx;
-    box-shadow: var(--shadow-sm);
-  }
-
-  &__label {
-    margin-top: 14rpx;
-    font-size: 24rpx;
-    font-weight: 500;
-    color: var(--color-text);
-  }
-}
-
-.notice-bar {
-  display: flex;
-  align-items: center;
-  padding: 24rpx;
-  margin: 24rpx var(--page-gutter);
-  background: var(--color-bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-sm);
-
-  &__icon {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 52rpx;
-    height: 52rpx;
-    margin-right: 16rpx;
-    background: var(--color-primary-soft);
-    border-radius: 16rpx;
-  }
-
-  &__content {
-    flex: 1;
-    overflow: hidden;
-  }
-
-  &__text {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    font-size: 26rpx;
-    font-weight: 500;
-    color: var(--color-text);
-    -webkit-box-orient: vertical;
-  }
-}
-
-.stat-card {
+.home__body {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 28rpx 24rpx;
+  gap: var(--section-gap);
+  margin: -48rpx var(--page-gutter) 0;
+}
+.overview,
+.home__shortcuts,
+.trend {
   overflow: hidden;
   background: var(--color-bg-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
-  /* 数字统一取 --accent，访客数用 --uv 换成绿色 */
-  --accent: var(--color-primary);
-
-  &--uv {
-    --accent: var(--color-success);
-  }
-
-  &__header {
-    position: relative;
-    display: flex;
-    gap: 12rpx;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16rpx;
-  }
-
-  &__label {
-    font-size: 24rpx;
-    font-weight: 500;
-    color: var(--color-text-secondary);
-  }
-
-  &__trend {
-    flex-shrink: 0;
-    font-size: 22rpx;
-    font-weight: 500;
-    color: var(--color-text-secondary);
-
-    &.is-up {
-      color: var(--color-success);
-    }
-
-    &.is-down {
-      color: var(--color-danger);
-    }
-  }
-
-  &__icon {
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    width: 72rpx;
-    height: 72rpx;
-    opacity: 0.25;
-  }
-
-  &__num {
-    position: relative;
-    font-size: 52rpx;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    color: var(--accent);
-    letter-spacing: -1rpx;
-  }
+}
+.overview {
+  display: flex;
+  align-items: center;
+  min-height: 242rpx;
+  box-shadow: var(--shadow-md);
+}
+.overview__state,
+.trend__state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-secondary);
+}
+.metric {
+  flex: 1;
+  min-width: 0;
+  padding: 0 36rpx;
+}
+.metric + .metric {
+  border-left: 1px solid var(--color-border-light);
+}
+.metric__label {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+}
+.metric__icon {
+  width: 36rpx;
+  height: 36rpx;
+}
+.metric__value {
+  font-size: 56rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  letter-spacing: -1rpx;
+  overflow-wrap: anywhere;
+}
+.metric__change {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+.is-up {
+  color: var(--color-success);
+}
+.is-down {
+  color: var(--color-danger);
+}
+.home__shortcuts {
+  padding: 12rpx 12rpx 0;
+  --wot-grid-item-bg: transparent;
+}
+.notice {
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+  padding: 24rpx 0;
+  margin: 10rpx 20rpx 0;
+  border-top: 1px solid var(--color-border-light);
+}
+.notice__text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.trend {
+  padding: 26rpx 12rpx 24rpx;
+}
+.trend__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18rpx;
+}
+.trend__title {
+  font-size: 34rpx;
+  font-weight: 600;
+}
+.range {
+  display: flex;
+  padding: 6rpx;
+  background: var(--color-fill-1);
+  border-radius: 20rpx;
+}
+.range__item {
+  padding: 10rpx 22rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  border-radius: 15rpx;
+}
+.range__item--active {
+  font-weight: 600;
+  color: var(--color-primary);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.trend__legend {
+  display: flex;
+  gap: 36rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 16rpx 18rpx 0;
+  font-size: 24rpx;
+  line-height: 1;
+  color: var(--color-text-secondary);
+}
+.trend__legend-item {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+}
+.trend__legend-mark {
+  width: 20rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
+}
+.trend__chart {
+  height: 400rpx;
 }
 </style>

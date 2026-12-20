@@ -1,23 +1,16 @@
 /**
- * 查找从根到目标选项的完整路径，未找到返回 null
- * 按字符串比较节点值，兼容字符串与数字 ID
+ * 级联选择器可能返回字符串或数字 ID
+ * 未匹配到选项时由页面决定回显内容
  */
-export function findOptionChain(
-  options: OptionType[],
-  targetValue: string | number,
-): OptionType[] | null {
+export function getOptionPath(options: OptionType[], value: string | number): string {
   for (const option of options) {
-    if (String(option.value) === String(targetValue)) {
-      return [option];
-    }
+    if (String(option.value) === String(value)) return option.label;
     if (option.children?.length) {
-      const chain = findOptionChain(option.children, targetValue);
-      if (chain) {
-        return [option, ...chain];
-      }
+      const path = getOptionPath(option.children, value);
+      if (path) return [option.label, path].join("/");
     }
   }
-  return null;
+  return "";
 }
 
 /**

@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick } from "vue";
+import { onMounted, ref, nextTick } from "vue";
 import { onShow } from "@dcloudio/uni-app";
 
 // tabbar 配置：name 与页面路径一一对应，切换时按 name 走 switchTab
@@ -54,7 +54,7 @@ function syncActiveTab() {
 function handleTabbarChange({ value }: { value: string }) {
   activePath.value = value;
   nextTick(() => {
-    uni.switchTab({ url: value });
+    uni.switchTab({ url: value, fail: syncActiveTab });
   });
 }
 

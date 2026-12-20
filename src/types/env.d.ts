@@ -4,6 +4,8 @@
  * 环境变量类型声明
  */
 interface ImportMetaEnv {
+  /** 仅演示服务开启预填与短信提示 */
+  readonly VITE_DEMO_MODE?: string;
   /** 应用端口 */
   readonly VITE_APP_PORT: string;
   /** 请求前缀，开发为 /dev-api，生产为 /prod-api */

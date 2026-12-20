@@ -1,17 +1,29 @@
 <template>
   <view class="menu-section">
-    <text class="menu-section__title">{{ title }}</text>
-    <view class="menu-section__list">
-      <view v-for="item in items" :key="item.id" class="menu-row" @click="emit('select', item.id)">
-        <view class="menu-row__icon" :class="`menu-row__icon--${item.tone}`">
-          <wd-icon :name="item.icon" size="18" :color="iconColors[item.tone]" />
+    <view v-for="section in sections" :key="section.title" class="menu-section__group">
+      <text class="menu-section__title">{{ section.title }}</text>
+      <view class="menu-section__list">
+        <view
+          v-for="item in section.items"
+          :key="item.id"
+          class="menu-row"
+          @click="emit('select', item.id)"
+        >
+          <image v-if="item.image" class="menu-row__image" :src="item.image" mode="aspectFit" />
+          <view v-else class="menu-row__icon" :class="{ 'menu-row__icon--danger': item.danger }">
+            <wd-icon
+              :name="item.icon"
+              size="18"
+              :color="item.danger ? 'var(--color-danger)' : 'var(--color-text-secondary)'"
+            />
+          </view>
+          <view class="menu-row__main">
+            <text class="menu-row__title">{{ item.title }}</text>
+            <text class="menu-row__desc">{{ item.desc }}</text>
+          </view>
+          <text v-if="item.value" class="menu-row__value">{{ item.value }}</text>
+          <wd-icon name="right" size="16" color="var(--color-text-placeholder)" />
         </view>
-        <view class="menu-row__main">
-          <text class="menu-row__title">{{ item.title }}</text>
-          <text class="menu-row__desc">{{ item.desc }}</text>
-        </view>
-        <text v-if="item.value" class="menu-row__value">{{ item.value }}</text>
-        <wd-icon name="right" size="16" color="var(--color-text-placeholder)" />
       </view>
     </view>
   </view>
@@ -24,25 +36,24 @@
 export interface SettingsMenuItem {
   /** 稳定标识，用于分发，不用展示文案 */
   id: string;
+  /** 图标名，与 image 二选一 */
   icon: string;
-  tone: "primary" | "warning" | "danger" | "success" | "info";
+  /** 图片图标，优先于 icon */
+  image?: string;
+  /** 危险操作，图标与底色用红色 */
+  danger?: boolean;
   title: string;
   desc: string;
   value?: string;
 }
 
-// 按菜单语义选择图标颜色
-const iconColors: Record<SettingsMenuItem["tone"], string> = {
-  primary: "var(--color-primary)",
-  warning: "var(--color-warning)",
-  danger: "var(--color-danger)",
-  success: "var(--color-success)",
-  info: "var(--color-info)",
-};
-
-defineProps<{
+export interface MenuSectionGroup {
   title: string;
   items: SettingsMenuItem[];
+}
+
+defineProps<{
+  sections: MenuSectionGroup[];
 }>();
 
 /**
@@ -54,19 +65,20 @@ const emit = defineEmits<{
 </script>
 
 <style lang="scss" scoped>
-.menu-section {
-  padding: 24rpx;
-  background: var(--color-bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-sm);
+.menu-section__group {
+  padding: 28rpx 24rpx 0;
 
-  &__title {
-    display: block;
-    margin-bottom: 12rpx;
-    font-size: 28rpx;
-    font-weight: 600;
-    color: var(--color-text);
+  & + & {
+    padding-top: 12rpx;
   }
+}
+
+.menu-section__title {
+  display: block;
+  margin-bottom: 8rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .menu-section__list {
@@ -77,7 +89,7 @@ const emit = defineEmits<{
   display: flex;
   gap: 16rpx;
   align-items: center;
-  padding: 20rpx 12rpx;
+  padding: 24rpx 12rpx;
   background: transparent;
 }
 
@@ -92,27 +104,18 @@ const emit = defineEmits<{
   justify-content: center;
   width: 64rpx;
   height: 64rpx;
+  background: var(--color-fill-1);
   border-radius: var(--radius-tile);
-
-  &--primary {
-    background: var(--color-primary-alpha-15);
-  }
-
-  &--warning {
-    background: var(--color-warning-light);
-  }
 
   &--danger {
     background: var(--color-danger-light);
   }
+}
 
-  &--success {
-    background: var(--color-success-light);
-  }
-
-  &--info {
-    background: var(--color-info-light);
-  }
+.menu-row__image {
+  flex-shrink: 0;
+  width: 64rpx;
+  height: 64rpx;
 }
 
 .menu-row__main {
@@ -130,13 +133,13 @@ const emit = defineEmits<{
 .menu-row__desc {
   display: block;
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--color-text-secondary);
 }
 
 .menu-row__value {
   margin-left: 12rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--color-text-placeholder);
 }
 </style>

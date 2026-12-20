@@ -1,16 +1,13 @@
 <template>
   <view>
-    <view>
-      <wd-search
-        v-model="queryParams.keywords"
-        placeholder="搜索用户名/手机号"
-        hide-cancel
-        @search="handleSearch"
-      />
-    </view>
+    <wd-search
+      v-model="queryParams.keywords"
+      placeholder="搜索用户名/手机号"
+      hide-cancel
+      @search="reload"
+    />
 
-    <!-- 筛选栏：搜索框下方留白，具体间距跟随公共规则 -->
-    <view class="filter-bar" @click="closeOutside">
+    <view class="user-filter" @click="closeOutside">
       <view class="flex-1">
         <wd-drop-menu>
           <wd-drop-menu-item
@@ -25,7 +22,7 @@
       <view class="flex-1">
         <wd-drop-menu>
           <wd-drop-menu-item title="筛选">
-            <view class="p-4">
+            <view class="p-32rpx">
               <wd-input v-model="queryParams.keywords" placeholder="用户名/昵称/手机号" />
               <wd-cell
                 title="创建时间"
@@ -54,7 +51,7 @@
 
     <!-- 用户列表：与筛选栏之间留出一段间距 -->
     <view class="mt-16rpx">
-      <wd-card v-for="item in users" :key="item.id" @click="openUserDialog(item)">
+      <wd-card v-for="item in users" :key="item.id" @click="canEdit && openUserDialog(item)">
         <!-- 主信息行：头像 + 昵称/角色部门 + 状态 -->
         <view class="user-card__header">
           <image class="user-card__avatar" :src="item.avatar" mode="aspectFill" lazy-load />
@@ -95,129 +92,62 @@
 
         <!-- 创建时间 + 更多操作 -->
         <view class="user-card__footer">
-          <text class="item-time">{{ item.createTime }}</text>
-          <view
-            class="item-action"
-            hover-class="item-action--hover"
-            @click.stop="openUserActions(item)"
-          >
-            <wd-icon name="more" size="18" class="color-text-secondary" />
-          </view>
+          <text class="text-24rpx color-text-placeholder">{{ item.createTime }}</text>
+          <WorkCardAction v-if="canShowActions" @select="openUserActions(item)" />
         </view>
       </wd-card>
 
-      <wd-loadmore v-if="loadMoreState !== 'idle'" :state="loadMoreState" @reload="retry" />
-      <wd-empty v-else-if="total === 0" icon="search-line" tip="暂无数据" />
+      <WorkListState :state="loadMoreState" :total="total" @retry="retry" />
     </view>
 
-    <!-- 弹窗表单 -->
-    <wd-popup
-      v-model="dialog.visible"
-      position="bottom"
-      custom-class="popup-bottom"
-      @close="closeUserDialog"
-    >
-      <view class="p-4">
-        <view class="popup-title">
-          {{ formData.id ? "编辑用户" : "新增用户" }}
-        </view>
-        <wd-form ref="formRef" :model="formData" :schema="rules">
-          <wd-form-item prop="username" title="用户名" required>
-            <wd-input
-              v-model="formData.username"
-              placeholder="请输入用户名"
-              :readonly="!!formData.id"
-            />
-          </wd-form-item>
-          <wd-form-item prop="nickname" title="昵称" required>
-            <wd-input v-model="formData.nickname" placeholder="请输入昵称" />
-          </wd-form-item>
-          <!-- 部门选择：触发交 wd-form-item，选择器只负责弹出 -->
-          <wd-form-item
-            title="部门"
-            prop="deptId"
-            required
-            is-link
-            :value="deptLabel"
-            placeholder="请选择部门"
-            @click="showDeptPicker = true"
-          />
-          <wd-cascader
-            v-model="deptSelected"
-            v-model:visible="showDeptPicker"
-            :options="deptOptions"
-            text-key="label"
-            @confirm="handleDeptConfirm"
-          />
+    <UserEditor
+      v-if="isEditorVisible"
+      :user="selectedUser"
+      @close="isEditorVisible = false"
+      @saved="handleUserSaved"
+    />
 
-          <!-- 角色选择：触发交 wd-form-item，选择器只负责弹出 -->
-          <wd-form-item
-            title="角色"
-            prop="roleIds"
-            required
-            is-link
-            :value="roleLabel"
-            placeholder="请选择角色"
-            @click="showRolePicker = true"
-          />
-          <wd-select-picker
-            v-model="formData.roleIds"
-            v-model:visible="showRolePicker"
-            :columns="roleOptions"
-            @confirm="handleRoleConfirm"
-          />
-          <wd-form-item prop="mobile" title="手机号">
-            <wd-input v-model="formData.mobile" placeholder="请输入手机号" />
-          </wd-form-item>
-          <wd-form-item prop="email" title="邮箱">
-            <wd-input v-model="formData.email" placeholder="请输入邮箱" />
-          </wd-form-item>
-          <wd-form-item prop="status" title="状态">
-            <wd-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
-          </wd-form-item>
-        </wd-form>
-        <view class="popup-actions">
-          <wd-button type="info" variant="plain" block @click="closeUserDialog">取消</wd-button>
-          <wd-button :loading="isSubmitting" block @click="submitUserForm">保存</wd-button>
-        </view>
-      </view>
-    </wd-popup>
-
-    <!-- 浮动新增按钮 -->
-    <wd-fab
+    <WorkCreateFab
       v-if="
-        hasPermission('sys:user:create') &&
-        !dialog.visible &&
-        !resetPwdDialog.visible &&
+        hasPermission(PERM.user.create) &&
+        !isEditorVisible &&
+        !resetPasswordDialog.visible &&
         !actionSheetRef?.visible
       "
-      :expandable="false"
-      :gap="{ bottom: 32 }"
-    >
-      <template #trigger>
-        <view class="work-fab-trigger" @click="openUserDialog()">
-          <wd-icon name="plus" size="20" color="var(--color-text-inverse)" />
-        </view>
-      </template>
-    </wd-fab>
+      @create="openUserDialog()"
+    />
 
-    <!-- 操作菜单 -->
     <ActionSheet ref="actionSheetRef" />
 
     <!-- 重置密码弹窗 -->
-    <wd-popup v-model="resetPwdDialog.visible" position="bottom" custom-class="popup-bottom">
-      <view class="p-4">
+    <wd-popup
+      v-model="resetPasswordDialog.visible"
+      :close-on-click-modal="!resetPasswordDialog.isSubmitting"
+      position="bottom"
+      custom-class="popup-bottom"
+    >
+      <view class="p-32rpx">
         <view class="popup-title">重置密码</view>
-        <wd-form ref="resetPwdFormRef" :model="resetPwdForm" :schema="resetPwdRules">
+        <wd-form ref="resetPasswordFormRef" :model="resetPasswordForm" :schema="resetPasswordRules">
           <wd-form-item prop="password" title="新密码" required>
-            <wd-input v-model="resetPwdForm.password" placeholder="请输入新密码（至少6位）" />
+            <wd-input
+              v-model="resetPasswordForm.password"
+              show-password
+              placeholder="请输入新密码（至少6位）"
+            />
           </wd-form-item>
         </wd-form>
         <view class="popup-actions">
-          <wd-button type="info" variant="plain" block @click="resetPwdDialog.visible = false">
+          <wd-button
+            type="info"
+            variant="plain"
+            block
+            :disabled="resetPasswordDialog.isSubmitting"
+            @click="resetPasswordDialog.visible = false"
+          >
             取消
           </wd-button>
-          <wd-button :loading="resetPwdDialog.isSubmitting" block @click="handleResetPassword">
+          <wd-button :loading="resetPasswordDialog.isSubmitting" block @click="handleResetPassword">
             确认
           </wd-button>
         </view>
@@ -227,21 +157,22 @@
 </template>
 
 <script lang="ts" setup>
+import { computed, nextTick, reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import dayjs from "dayjs";
-import type { CascaderOption } from "@wot-ui/ui/components/wd-cascader/types";
-import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
-import { findOptionChain } from "@/utils/tree";
 import { useQueue, useToast } from "@wot-ui/ui";
-import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
-import { useConfirmAction } from "@/composables/useConfirmAction";
+import dayjs from "dayjs";
+import UserAPI, { type UserQuery, type UserItem } from "@/api/user";
 import { usePagedList } from "@/composables/usePagedList";
-import UserAPI, { type UserQuery, UserItem, UserForm } from "@/api/user";
-import RoleAPI from "@/api/role";
-import DeptAPI from "@/api/dept";
-import { getErrorMessage } from "@/utils/error";
-import { hasPermission } from "@/utils/permission";
 import { PERM } from "@/constants/permissions";
+import { useWorkActions } from "@/subPages/work/composables/useWorkActions";
+import { getErrorMessage } from "@/utils/error";
+import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
+import { hasPermission } from "@/utils/permission";
+import UserEditor from "./components/UserEditor.vue";
+import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
+import WorkCardAction from "@/subPages/work/components/WorkCardAction.vue";
+import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
+import WorkListState from "@/subPages/work/components/WorkListState.vue";
 
 definePage({
   name: "user",
@@ -250,20 +181,21 @@ definePage({
 
 const toast = useToast();
 const { closeOutside } = useQueue();
-const { confirmAction } = useConfirmAction();
-const actionSheetRef = ref<InstanceType<typeof ActionSheet>>();
-const formRef = ref<WdFormRef>();
-const isSubmitting = ref(false);
 
 const sortValue = ref(0);
-const sortOptions = ref([
-  { label: "默认排序", value: 0 },
-  { label: "最近创建", value: 1 },
-  { label: "最近更新", value: 2 },
-]);
+const sortOptions = [
+  { label: "默认排序", value: 0, field: "" },
+  { label: "最近创建", value: 1, field: "create_time" },
+  { label: "最近更新", value: 2, field: "update_time" },
+];
 
 const queryParams = reactive<UserQuery>({ pageNum: 1, pageSize: 10, keywords: "" });
-const dialog = reactive({ visible: false });
+const isEditorVisible = ref(false);
+const selectedUser = ref<UserItem>();
+const canEdit = computed(() => hasPermission(PERM.user.update));
+const canShowActions = computed(
+  () => canEdit.value || hasPermission([PERM.user.resetPassword, PERM.user.delete]),
+);
 
 // 创建时间筛选：日历弹层只维护时间戳，点击「查询」时才写入查询参数
 const showCreateTimePicker = ref(false);
@@ -273,79 +205,12 @@ const createTimeLabel = computed(() =>
   createTimeRange.value.length === 2 ? createTimeRange.value.map(formatDay).join(" ~ ") : "",
 );
 
-const initialFormData: UserForm = {
-  id: undefined,
-  roleIds: [],
-  username: undefined,
-  nickname: undefined,
-  deptId: undefined,
-  mobile: undefined,
-  email: undefined,
-  status: 1,
-};
+function handleSortChange({ value }: { value: string | number }) {
+  queryParams.field = sortOptions.find((option) => option.value === Number(value))?.field ?? "";
+  queryParams.direction = queryParams.field ? "desc" : "";
+  reload();
+}
 
-const formData = reactive<UserForm>({ ...initialFormData });
-const roleOptions = ref<OptionType[]>([]);
-const deptOptions = ref<OptionType[]>([]);
-
-// 部门选择器状态
-const showDeptPicker = ref(false);
-const deptSelected = ref<string | number>("");
-const deptLabel = ref("");
-
-// 角色选择器状态
-const showRolePicker = ref(false);
-const roleLabel = ref("");
-
-// 部门确认选择
-const handleDeptConfirm = ({
-  value,
-  selectedOptions,
-}: {
-  value: string | number;
-  selectedOptions: CascaderOption[];
-}) => {
-  formData.deptId = Number(value);
-  deptLabel.value = selectedOptions.map((item) => String(item.label ?? "")).join("/");
-};
-
-// 角色确认选择
-const handleRoleConfirm = ({
-  selectedItems,
-}: {
-  value: (string | number)[];
-  selectedItems: OptionType[];
-}) => {
-  roleLabel.value = selectedItems.map((item) => item.label).join("、");
-};
-
-const rules = toFormSchema({
-  username: [{ required: true, message: "请输入用户名" }],
-  nickname: [{ required: true, message: "请输入昵称" }],
-  roleIds: [{ required: true, message: "请选择角色" }],
-  deptId: [{ required: true, message: "请选择部门" }],
-});
-
-// 排序切换
-const handleSortChange = ({ value }: { value: string | number }) => {
-  const num = Number(value);
-  if (num === 1) {
-    queryParams.field = "create_time";
-    queryParams.direction = "desc";
-  } else if (num === 2) {
-    queryParams.field = "update_time";
-    queryParams.direction = "desc";
-  } else {
-    queryParams.field = "";
-    queryParams.direction = "";
-  }
-  loadUserList();
-};
-
-// 搜索触发
-const handleSearch = () => loadUserList();
-
-// 分页加载（触底加载 + 下拉刷新统一由 usePagedList 维护）
 const {
   items: users,
   total,
@@ -354,15 +219,8 @@ const {
   retry,
 } = usePagedList(UserAPI.getPage, queryParams);
 
-/**
- * 加载列表（回到第一页）
- */
-function loadUserList() {
-  reload();
-}
-/**
- * 应用筛选并刷新
- */
+const { actionSheetRef, createDeleteAction } = useWorkActions(reload);
+
 function applyUserFilter() {
   if (createTimeRange.value.length === 2) {
     queryParams.createTime = createTimeRange.value.map(formatDay).join(",");
@@ -370,11 +228,9 @@ function applyUserFilter() {
     delete queryParams.createTime;
   }
   closeOutside();
-  loadUserList();
+  reload();
 }
-/**
- * 重置筛选并刷新
- */
+
 function resetUserFilter() {
   queryParams.keywords = "";
   createTimeRange.value = [];
@@ -384,163 +240,88 @@ function resetUserFilter() {
   applyUserFilter();
 }
 
-/**
- * 打开弹窗（新增/编辑）
- */
-async function openUserDialog(user?: UserItem) {
-  formRef.value?.reset();
-  Object.assign(formData, initialFormData);
-  deptSelected.value = "";
-  deptLabel.value = "";
-  roleLabel.value = "";
-  dialog.visible = true;
-  roleOptions.value = await RoleAPI.getOptions();
-  const deptData = await DeptAPI.getOptions();
-  deptOptions.value = deptData;
-
-  if (user) {
-    formData.id = user.id;
-    const data = await UserAPI.getFormData(user.id);
-    Object.assign(formData, data, { id: user.id });
-    // 编辑时回显部门；部门已删除或禁用时不在选项树中，回退到列表行的部门名
-    if (data.deptId) {
-      deptSelected.value = data.deptId;
-      const chain = findOptionChain(deptData, data.deptId);
-      deptLabel.value = chain ? chain.map((option) => option.label).join("/") : user.deptName || "";
-    }
-    // 回显角色（roleIds 与选项 value 统一转字符串比较，兼容数字/字符串ID）
-    if (data.roleIds && data.roleIds.length > 0) {
-      const roleIds = data.roleIds.map(String);
-      const names = roleOptions.value
-        .filter((r) => roleIds.includes(String(r.value)))
-        .map((r) => r.label);
-      roleLabel.value = names.join("、");
-    }
-  }
+function openUserDialog(user?: UserItem) {
+  if (user ? !canEdit.value : !hasPermission(PERM.user.create)) return;
+  selectedUser.value = user;
+  isEditorVisible.value = true;
 }
 
-/**
- * 提交表单
- */
-function submitUserForm() {
-  formRef.value?.validate().then(({ valid }: { valid: boolean }) => {
-    if (!valid) return;
-    isSubmitting.value = true;
-    const action = formData.id ? UserAPI.update(formData.id, formData) : UserAPI.create(formData);
-    action
-      .then(() => {
-        toast.success("操作成功");
-        closeUserDialog();
-        loadUserList();
-      })
-      .catch((error) => {
-        toast.error(getErrorMessage(error, "操作失败"));
-      })
-      .finally(() => {
-        isSubmitting.value = false;
-      });
-  });
+function handleUserSaved() {
+  isEditorVisible.value = false;
+  reload();
 }
 
-/**
- * 关闭弹窗
- */
-function closeUserDialog() {
-  dialog.visible = false;
-  formRef.value?.reset();
-  Object.assign(formData, initialFormData);
-}
-
-const resetPwdDialog = reactive({
+const resetPasswordDialog = reactive({
   visible: false,
   isSubmitting: false,
   userId: undefined as number | undefined,
 });
-const resetPwdForm = reactive({ password: "" });
-const resetPwdFormRef = ref<WdFormRef>();
+const resetPasswordForm = reactive({ password: "" });
+const resetPasswordFormRef = ref<WdFormRef>();
 
-const resetPwdRules = toFormSchema({
+const resetPasswordRules = toFormSchema({
   password: [
     { required: true, message: "请输入新密码" },
     { min: 6, message: "新密码不少于 6 位" },
   ],
 });
 
-/**
- * 更多操作
- */
 function openUserActions(item: UserItem) {
   const commands: ActionSheetCommand[] = [];
 
-  // 重置密码
   if (hasPermission(PERM.user.resetPassword)) {
     commands.push({
-      id: "reset-password",
       label: "重置密码",
-      execute: () => openResetPwdDialog(item),
+      execute: () => openResetPasswordDialog(item),
     });
   }
 
-  // 编辑
-  if (hasPermission(PERM.user.update)) {
-    commands.push({ id: "edit", label: "编辑", execute: () => openUserDialog(item) });
+  if (canEdit.value) {
+    commands.push({ label: "编辑", execute: () => openUserDialog(item) });
   }
 
-  // 删除
   if (hasPermission(PERM.user.delete)) {
-    commands.push({
-      id: "delete",
-      label: "删除",
-      color: "var(--color-danger)",
-      execute: () =>
-        confirmAction({
-          msg: `确定要删除用户「${item.nickname}」吗？`,
-          action: async () => {
-            await UserAPI.deleteByIds(String(item.id));
-            loadUserList();
-          },
-        }),
-    });
+    commands.push(
+      createDeleteAction(`确定要删除用户「${item.nickname}」吗？`, () =>
+        UserAPI.deleteByIds(String(item.id)),
+      ),
+    );
   }
 
   actionSheetRef.value?.open(commands);
 }
 
-/**
- * 打开重置密码弹窗
- */
-function openResetPwdDialog(item: UserItem) {
-  resetPwdForm.password = "";
-  resetPwdDialog.userId = item.id;
-  resetPwdDialog.visible = true;
+function openResetPasswordDialog(item: UserItem) {
+  resetPasswordForm.password = "";
+  resetPasswordDialog.userId = item.id;
+  resetPasswordDialog.visible = true;
   nextTick(() => {
-    resetPwdFormRef.value?.reset();
+    resetPasswordFormRef.value?.reset();
   });
 }
 
-/**
- * 重置密码
- */
 async function handleResetPassword() {
-  const valid = await resetPwdFormRef.value?.validate();
-  if (!valid || valid.valid === false) return;
-  if (!resetPwdDialog.userId) return;
-
-  resetPwdDialog.isSubmitting = true;
+  if (
+    resetPasswordDialog.isSubmitting ||
+    !resetPasswordDialog.userId ||
+    !hasPermission(PERM.user.resetPassword)
+  ) {
+    return;
+  }
+  resetPasswordDialog.isSubmitting = true;
   try {
-    await UserAPI.resetPassword(resetPwdDialog.userId, resetPwdForm.password);
+    if (!(await resetPasswordFormRef.value?.validate())?.valid) return;
+    await UserAPI.resetPassword(resetPasswordDialog.userId, resetPasswordForm.password);
     toast.success("密码重置成功");
-    resetPwdDialog.visible = false;
+    resetPasswordDialog.visible = false;
   } catch (error) {
     toast.error(getErrorMessage(error, "密码重置失败"));
   } finally {
-    resetPwdDialog.isSubmitting = false;
+    resetPasswordDialog.isSubmitting = false;
   }
 }
 
-onLoad(() => {
-  loadUserList();
-});
+onLoad(reload);
 </script>
 
 <script lang="ts">
@@ -620,5 +401,15 @@ export default { options: { styleIsolation: "shared" } };
   padding-top: 8rpx;
   margin-top: 16rpx;
   border-top: 1rpx solid var(--color-border-light);
+}
+// 筛选栏
+.user-filter {
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  margin-top: 16rpx;
+  overflow: hidden;
+  background: var(--color-bg-card);
+  border-radius: 16rpx;
 }
 </style>

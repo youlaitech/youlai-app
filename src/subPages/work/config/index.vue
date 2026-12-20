@@ -1,25 +1,24 @@
 <template>
   <view>
-    <view>
-      <wd-search
-        v-model="queryParams.keywords"
-        placeholder="搜索配置名称/键名"
-        hide-cancel
-        @search="handleSearch"
-      />
-    </view>
+    <wd-search
+      v-model="queryParams.keywords"
+      placeholder="搜索配置名称/键名"
+      hide-cancel
+      @search="reload"
+    />
 
     <view class="mt-16rpx">
-      <wd-card v-for="item in configs" :key="item.id" @click="openConfigDialog(item.id)">
+      <wd-card
+        v-for="item in configs"
+        :key="item.id"
+        @click="editor.canEdit && editor.open(item.id)"
+      >
         <view class="flex-between">
           <text class="text-32rpx font-semibold">{{ item.configName }}</text>
-          <view
-            class="item-action"
-            hover-class="item-action--hover"
-            @click.stop="openConfigActions(item)"
-          >
-            <wd-icon name="more" size="18" class="color-text-secondary" />
-          </view>
+          <WorkCardAction
+            v-if="editor.canEdit || hasPermission(PERM.config.delete)"
+            @select="openConfigActions(item)"
+          />
         </view>
 
         <view class="mt-12rpx">
@@ -31,91 +30,72 @@
         </view>
       </wd-card>
 
-      <wd-loadmore v-if="loadMoreState !== 'idle'" :state="loadMoreState" @reload="retry" />
-      <wd-empty v-else-if="total === 0" icon="search-line" tip="暂无数据" />
+      <WorkListState :state="loadMoreState" :total="total" @retry="retry" />
     </view>
 
-    <!-- 弹窗表单 -->
-    <wd-popup
-      v-model="dialog.visible"
-      position="bottom"
-      custom-class="popup-bottom"
-      @close="closeConfigDialog"
+    <WorkFormSheet
+      :visible="editor.visible"
+      :title="formData.id != null ? '编辑配置' : '新增配置'"
+      :loading="editor.isLoading"
+      :submitting="editor.isSubmitting"
+      @close="editor.close"
+      @submit="editor.submit"
     >
-      <view class="p-4">
-        <view class="popup-title">
-          {{ formData.id ? "编辑配置" : "新增配置" }}
-        </view>
-        <wd-form ref="formRef" :model="formData" :schema="rules">
-          <wd-form-item prop="configName" title="配置名称" required>
-            <wd-input v-model="formData.configName" placeholder="请输入配置名称" />
-          </wd-form-item>
-          <wd-form-item prop="configKey" title="配置键名" required>
-            <wd-input v-model="formData.configKey" placeholder="请输入配置键名" />
-          </wd-form-item>
-          <wd-form-item prop="configValue" title="配置键值" required>
-            <wd-input v-model="formData.configValue" placeholder="请输入配置键值" />
-          </wd-form-item>
-          <wd-form-item prop="remark" title="描述">
-            <wd-textarea
-              v-model="formData.remark"
-              placeholder="请输入配置描述"
-              :maxlength="100"
-              show-word-limit
-            />
-          </wd-form-item>
-        </wd-form>
-        <view class="popup-actions">
-          <wd-button type="info" variant="plain" block @click="closeConfigDialog">取消</wd-button>
-          <wd-button :loading="isSubmitting" block @click="submitConfigForm">保存</wd-button>
-        </view>
-      </view>
-    </wd-popup>
+      <wd-form ref="formRef" :model="formData" :schema="rules">
+        <wd-form-item prop="configName" title="配置名称" required>
+          <wd-input v-model="formData.configName" placeholder="请输入配置名称" />
+        </wd-form-item>
+        <wd-form-item prop="configKey" title="配置键名" required>
+          <wd-input v-model="formData.configKey" placeholder="请输入配置键名" />
+        </wd-form-item>
+        <wd-form-item prop="configValue" title="配置键值" required>
+          <wd-input v-model="formData.configValue" placeholder="请输入配置键值" />
+        </wd-form-item>
+        <wd-form-item prop="remark" title="描述">
+          <wd-textarea
+            v-model="formData.remark"
+            placeholder="请输入配置描述"
+            :maxlength="100"
+            show-word-limit
+          />
+        </wd-form-item>
+      </wd-form>
+    </WorkFormSheet>
 
-    <!-- 浮动新增按钮 -->
-    <wd-fab
-      v-if="hasPermission('sys:config:create') && !dialog.visible"
-      :expandable="false"
-      :gap="{ bottom: 32 }"
-    >
-      <template #trigger>
-        <view class="work-fab-trigger" @click="openConfigDialog()">
-          <wd-icon name="plus" size="20" color="var(--color-text-inverse)" />
-        </view>
-      </template>
-    </wd-fab>
+    <WorkCreateFab
+      v-if="editor.canCreate && !editor.visible && !actionSheetRef?.visible"
+      @create="editor.open()"
+    />
 
-    <!-- 操作菜单 -->
     <ActionSheet ref="actionSheetRef" />
   </view>
 </template>
 
 <script lang="ts" setup>
+import { reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
-import { useToast } from "@wot-ui/ui";
-import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
-import { useConfirmAction } from "@/composables/useConfirmAction";
+import ConfigAPI, { type ConfigQuery, type ConfigItem, type ConfigForm } from "@/api/config";
+import { useFormDialog } from "@/composables/useFormDialog";
 import { usePagedList } from "@/composables/usePagedList";
-import ConfigAPI, { type ConfigQuery, ConfigItem, ConfigForm } from "@/api/config";
-import { hasPermission } from "@/utils/permission";
 import { PERM } from "@/constants/permissions";
+import { useWorkActions } from "@/subPages/work/composables/useWorkActions";
+import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
+import { hasPermission } from "@/utils/permission";
+import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
+import WorkCardAction from "@/subPages/work/components/WorkCardAction.vue";
+import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
+import WorkFormSheet from "@/subPages/work/components/WorkFormSheet.vue";
+import WorkListState from "@/subPages/work/components/WorkListState.vue";
 
 definePage({
   name: "config",
   style: { navigationBarTitleText: "系统配置", enablePullDownRefresh: true },
 });
 
-const toast = useToast();
-const { confirmAction } = useConfirmAction();
-const actionSheetRef = ref<InstanceType<typeof ActionSheet>>();
 const formRef = ref<WdFormRef>();
-const isSubmitting = ref(false);
 
 const queryParams = reactive<ConfigQuery>({ pageNum: 1, pageSize: 10, keywords: "" });
-const dialog = reactive({ visible: false });
 
-// 分页加载（触底加载 + 下拉刷新统一由 usePagedList 维护）
 const {
   items: configs,
   total,
@@ -123,6 +103,8 @@ const {
   reload,
   retry,
 } = usePagedList(ConfigAPI.getPage, queryParams);
+
+const { actionSheetRef, createDeleteAction } = useWorkActions(reload);
 
 const initialFormData: ConfigForm = {
   id: undefined,
@@ -133,6 +115,16 @@ const initialFormData: ConfigForm = {
 };
 
 const formData = reactive<ConfigForm>({ ...initialFormData });
+const editor = useFormDialog({
+  formRef,
+  formData,
+  initialFormData,
+  permissions: PERM.config,
+  loadDetail: ConfigAPI.getFormData,
+  create: ConfigAPI.create,
+  update: ConfigAPI.update,
+  onSubmitted: reload,
+});
 
 const rules = toFormSchema({
   configName: [{ required: true, message: "请输入配置名称" }],
@@ -140,93 +132,25 @@ const rules = toFormSchema({
   configValue: [{ required: true, message: "请输入配置键值" }],
 });
 
-// 搜索触发
-const handleSearch = () => loadConfigList();
-
-/**
- * 加载列表（回到第一页）
- */
-function loadConfigList() {
-  reload();
-}
-
-/**
- * 打开弹窗（新增/编辑）
- */
-async function openConfigDialog(id?: number) {
-  formRef.value?.reset();
-  Object.assign(formData, initialFormData);
-  dialog.visible = true;
-  if (id) {
-    formData.id = id;
-    const data = await ConfigAPI.getFormData(id);
-    Object.assign(formData, data, { id });
-  }
-}
-
-/**
- * 提交表单
- */
-function submitConfigForm() {
-  formRef.value?.validate().then(({ valid }: { valid: boolean }) => {
-    if (!valid) return;
-    isSubmitting.value = true;
-    const action = formData.id
-      ? ConfigAPI.update(formData.id, formData)
-      : ConfigAPI.create(formData);
-    action
-      .then(() => {
-        toast.success("操作成功");
-        closeConfigDialog();
-        loadConfigList();
-      })
-      .finally(() => {
-        isSubmitting.value = false;
-      });
-  });
-}
-
-/**
- * 关闭弹窗
- */
-function closeConfigDialog() {
-  dialog.visible = false;
-  formRef.value?.reset();
-  Object.assign(formData, initialFormData);
-}
-
-/**
- * 更多操作
- */
 function openConfigActions(item: ConfigItem) {
   const commands: ActionSheetCommand[] = [];
 
-  if (hasPermission(PERM.config.update)) {
-    commands.push({ id: "edit", label: "编辑", execute: () => openConfigDialog(item.id!) });
+  if (editor.canEdit) {
+    commands.push({ label: "编辑", execute: () => editor.open(item.id) });
   }
 
   if (hasPermission(PERM.config.delete)) {
-    commands.push({
-      id: "delete",
-      label: "删除",
-      color: "var(--color-danger)",
-      execute: () =>
-        confirmAction({
-          msg: `确定要删除配置「${item.configName}」吗？`,
-          action: async () => {
-            await ConfigAPI.deleteByIds(String(item.id!));
-            loadConfigList();
-          },
-        }),
-    });
+    commands.push(
+      createDeleteAction(`确定要删除配置「${item.configName}」吗？`, () =>
+        ConfigAPI.deleteByIds(String(item.id)),
+      ),
+    );
   }
 
   actionSheetRef.value?.open(commands);
 }
 
-onLoad(() => {
-  loadConfigList();
-});
+onLoad(reload);
 </script>
 
 <script lang="ts">

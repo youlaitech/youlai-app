@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 220" fill="none">
+  <defs>
+    <linearGradient id="ridge" x1="0" y1="0" x2="0.2" y2="1">
+      <stop stop-color="#82a0f5"/><stop offset="1" stop-color="#b8dffd" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="near" x1="1" y1="0" x2="0.3" y2="0.8">
+      <stop stop-color="#406ad9"/><stop offset="1" stop-color="#a4bff2" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="278" cy="77" r="41" fill="#ffcf97"/>
+  <path d="M53 165 146 85Q158 75 170 81L195 92 228 68Q239 60 251 69L284 96 340 53Q349 47 359 53L440 86V220H53Z" fill="url(#ridge)" opacity=".65"/>
+  <path d="m128 124 93-53q15-13 30-2l18 15-30-9-23 12 8-9-62 39Z" fill="white" opacity=".7"/>
+  <path d="M0 180Q85 150 135 121T225 111L294 141Q370 107 440 69V220H0Z" fill="url(#ridge)"/>
+  <path d="M77 220Q139 183 213 162C332 133 347 73 440 87V220Z" fill="url(#near)" opacity=".83"/>
+  <path d="M206 220C281 155 360 171 440 121V220Z" fill="url(#near)"/>
+  <path d="M109 50q10-3 16 4 4-9 14-11m10-13q7-2 12 3 4-7 10-7m-5 33q6-1 9 3 3-6 9-7" stroke="#526ba5" stroke-linecap="round" stroke-width="2.5"/>
+</svg>

@@ -1,13 +1,11 @@
 <template>
   <view>
-    <view>
-      <wd-search
-        v-model="queryParams.keywords"
-        placeholder="搜索部门名称"
-        hide-cancel
-        @search="handleSearch"
-      />
-    </view>
+    <wd-search
+      v-model="queryParams.keywords"
+      placeholder="搜索部门名称"
+      hide-cancel
+      @search="loadDeptList"
+    />
 
     <!-- 部门树形列表 -->
     <view class="mt-16rpx">
@@ -15,13 +13,12 @@
         :data="treeData"
         :default-expand-all="true"
         :show-action="true"
-        @action="handleNodeAction"
+        @action="openNodeActions"
       >
-        <!-- 自定义节点内容：ID + 名称 + 状态 -->
         <template #content="{ node }">
           <view class="flex-1 flex-start gap-16rpx">
             <text class="w-120rpx text-24rpx color-text-secondary">{{ node.id }}</text>
-            <text class="flex-1 truncate">{{ node.name }}</text>
+            <text class="flex-1 truncate">{{ node.label }}</text>
             <wd-tag :type="node.status === 1 ? 'success' : 'danger'" size="small">
               {{ node.status === 1 ? "正常" : "禁用" }}
             </wd-tag>
@@ -32,86 +29,72 @@
       <wd-empty v-if="deptList.length === 0" icon="search-line" tip="暂无数据" />
     </view>
 
-    <!-- 弹窗表单 -->
-    <wd-popup
-      v-model="dialog.visible"
-      position="bottom"
-      custom-class="popup-bottom"
-      @close="closeDeptDialog"
+    <WorkFormSheet
+      :visible="editor.visible"
+      :title="formData.id != null ? '编辑部门' : '新增部门'"
+      :loading="editor.isLoading"
+      :submitting="editor.isSubmitting"
+      @close="editor.close"
+      @submit="editor.submit"
     >
-      <view class="p-4">
-        <view class="popup-title">
-          {{ formData.id ? "编辑部门" : "新增部门" }}
-        </view>
-        <wd-form ref="formRef" :model="formData" :schema="rules">
-          <!-- 上级部门选择：触发交 wd-form-item，选择器只负责弹出 -->
-          <wd-form-item
-            title="上级部门"
-            prop="parentId"
-            required
-            is-link
-            :value="parentLabel"
-            placeholder="请选择上级部门"
-            @click="showParentPicker = true"
-          />
-          <wd-cascader
-            v-model="parentSelected"
-            v-model:visible="showParentPicker"
-            :options="parentOptions"
-            text-key="label"
-            @confirm="handleParentConfirm"
-          />
-          <wd-form-item prop="name" title="部门名称" required>
-            <wd-input v-model="formData.name" placeholder="请输入部门名称" />
-          </wd-form-item>
-          <wd-form-item prop="code" title="部门编号" required>
-            <wd-input v-model="formData.code" placeholder="请输入部门编号" />
-          </wd-form-item>
-          <wd-form-item prop="sort" title="排序">
-            <wd-input-number v-model="formData.sort!" :min="0" />
-          </wd-form-item>
-          <wd-form-item prop="status" title="状态">
-            <wd-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
-          </wd-form-item>
-        </wd-form>
-        <view class="popup-actions">
-          <wd-button type="info" variant="plain" block @click="closeDeptDialog">取消</wd-button>
-          <wd-button :loading="isSubmitting" block @click="submitDeptForm">保存</wd-button>
-        </view>
-      </view>
-    </wd-popup>
+      <wd-form ref="formRef" :model="formData" :schema="rules">
+        <wd-form-item
+          title="上级部门"
+          prop="parentId"
+          required
+          is-link
+          :value="parentLabel"
+          placeholder="请选择上级部门"
+          @click="showParentPicker = true"
+        />
+        <wd-cascader
+          v-model:visible="showParentPicker"
+          :model-value="formData.parentId === 0 ? '0' : formData.parentId"
+          :options="parentOptions"
+          text-key="label"
+          @confirm="handleParentConfirm"
+        />
+        <wd-form-item prop="name" title="部门名称" required>
+          <wd-input v-model="formData.name" placeholder="请输入部门名称" />
+        </wd-form-item>
+        <wd-form-item prop="code" title="部门编号" required>
+          <wd-input v-model="formData.code" placeholder="请输入部门编号" />
+        </wd-form-item>
+        <wd-form-item prop="sort" title="排序">
+          <wd-input-number v-model="formData.sort!" :min="0" />
+        </wd-form-item>
+        <wd-form-item prop="status" title="状态">
+          <wd-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
+        </wd-form-item>
+      </wd-form>
+    </WorkFormSheet>
 
-    <!-- 浮动新增按钮 -->
-    <wd-fab
-      v-if="hasPermission('sys:dept:create') && !dialog.visible"
-      :expandable="false"
-      :gap="{ bottom: 32 }"
-    >
-      <template #trigger>
-        <view class="work-fab-trigger" @click="openDeptDialog()">
-          <wd-icon name="plus" size="20" color="var(--color-text-inverse)" />
-        </view>
-      </template>
-    </wd-fab>
+    <WorkCreateFab
+      v-if="editor.canCreate && !editor.visible && !actionSheetRef?.visible"
+      @create="editor.open()"
+    />
 
-    <!-- 操作菜单 -->
     <ActionSheet ref="actionSheetRef" />
   </view>
 </template>
 
 <script lang="ts" setup>
+import { computed, reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
-import { findOptionChain, toTree } from "@/utils/tree";
 import { useToast } from "@wot-ui/ui";
-import type { CascaderOption } from "@wot-ui/ui/components/wd-cascader/types";
-import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
-import { useConfirmAction } from "@/composables/useConfirmAction";
-import DeptAPI, { type DeptQuery, DeptItem, DeptForm } from "@/api/dept";
-import { getErrorMessage } from "@/utils/error";
-import { hasPermission } from "@/utils/permission";
+import type { TreeOption } from "../components/tree-selection";
+import DeptAPI, { type DeptQuery, type DeptItem, type DeptForm } from "@/api/dept";
+import { useFormDialog } from "@/composables/useFormDialog";
 import { PERM } from "@/constants/permissions";
-import TreeView, { type TreeOption } from "@/subPages/work/components/TreeView.vue";
+import { useWorkActions } from "@/subPages/work/composables/useWorkActions";
+import { getErrorMessage } from "@/utils/error";
+import { toFormSchema, type WdFormRef } from "@/utils/form-schema";
+import { hasPermission } from "@/utils/permission";
+import { getOptionPath, toTree } from "@/utils/tree";
+import ActionSheet, { type ActionSheetCommand } from "@/subPages/work/components/ActionSheet.vue";
+import TreeView from "@/subPages/work/components/TreeView.vue";
+import WorkCreateFab from "@/subPages/work/components/WorkCreateFab.vue";
+import WorkFormSheet from "@/subPages/work/components/WorkFormSheet.vue";
 
 definePage({
   name: "dept",
@@ -119,14 +102,12 @@ definePage({
 });
 
 const toast = useToast();
-const { confirmAction } = useConfirmAction();
-const actionSheetRef = ref<InstanceType<typeof ActionSheet>>();
 const formRef = ref<WdFormRef>();
-const isSubmitting = ref(false);
 
 const queryParams = reactive<DeptQuery>({ keywords: "" });
 const deptList = ref<DeptItem[]>([]);
-const dialog = reactive({ visible: false });
+
+const { actionSheetRef, createDeleteAction } = useWorkActions(loadDeptList);
 
 const initialFormData: DeptForm = {
   id: undefined,
@@ -142,7 +123,6 @@ const formData = reactive<DeptForm>({ ...initialFormData });
 // 树组件节点：部门实体字段 + 树节点要求的 value/label
 interface DeptTreeOption extends TreeOption {
   id: number;
-  name?: string;
   status?: number;
   children?: DeptTreeOption[];
 }
@@ -156,7 +136,6 @@ const treeData = computed<DeptTreeOption[]>(() =>
       value: String(dept.id),
       label: dept.name ?? "",
       id: dept.id,
-      name: dept.name,
       status: dept.status,
       children,
     }),
@@ -165,22 +144,12 @@ const treeData = computed<DeptTreeOption[]>(() =>
 
 // 上级部门选择器
 const showParentPicker = ref(false);
-const parentSelected = ref<string | number>("");
 const parentOptions = ref<OptionType[]>([]);
-const parentLabel = ref("");
+const parentLabel = computed(() => getOptionPath(parentOptions.value, formData.parentId));
 
-// 上级部门确认选择
-const handleParentConfirm = ({
-  value,
-  selectedOptions,
-}: {
-  value: string | number;
-  selectedOptions: CascaderOption[];
-}) => {
-  parentSelected.value = value;
+function handleParentConfirm({ value }: { value: string | number }) {
   formData.parentId = Number(value) || 0;
-  parentLabel.value = selectedOptions.map((item) => String(item.label ?? "")).join("/");
-};
+}
 
 const rules = toFormSchema({
   name: [{ required: true, message: "请输入部门名称" }],
@@ -188,142 +157,63 @@ const rules = toFormSchema({
   parentId: [{ required: true, message: "请选择上级部门" }],
 });
 
-// 搜索触发
-const handleSearch = () => loadDeptList();
-
-/**
- * 加载列表
- */
-function loadDeptList() {
-  DeptAPI.getList(queryParams)
-    .then((data) => {
-      deptList.value = data;
-    })
-    .catch((error) => {
-      toast.error(getErrorMessage(error, "加载失败"));
-    });
+async function loadDeptList() {
+  try {
+    deptList.value = await DeptAPI.getList(queryParams);
+  } catch (error) {
+    toast.error(getErrorMessage(error, "加载失败"));
+  }
 }
 
-/**
- * 处理节点操作按钮点击
- */
-function handleNodeAction(node: DeptTreeOption) {
-  const dept: DeptItem = {
-    id: node.id,
-    name: node.name ?? node.label,
-    status: node.status,
-  };
-
+function openNodeActions(node: DeptTreeOption) {
   const commands: ActionSheetCommand[] = [];
 
-  if (hasPermission(PERM.dept.create)) {
+  if (editor.canCreate) {
     commands.push({
-      id: "add-child",
       label: "新增子部门",
-      execute: () => openChildDeptDialog(dept),
+      execute: () => openChildDeptDialog(node.id),
     });
   }
 
-  if (hasPermission(PERM.dept.update)) {
-    commands.push({ id: "edit", label: "编辑", execute: () => openDeptDialog(dept) });
+  if (editor.canEdit) {
+    commands.push({ label: "编辑", execute: () => editor.open(node.id) });
   }
 
   if (hasPermission(PERM.dept.delete)) {
-    commands.push({
-      id: "delete",
-      label: "删除",
-      color: "var(--color-danger)",
-      execute: () =>
-        confirmAction({
-          msg: `确定要删除部门「${dept.name}」吗？`,
-          action: async () => {
-            await DeptAPI.deleteByIds(String(dept.id));
-            loadDeptList();
-          },
-        }),
-    });
+    commands.push(
+      createDeleteAction(`确定要删除部门「${node.label}」吗？`, () =>
+        DeptAPI.deleteByIds(String(node.id)),
+      ),
+    );
   }
 
   actionSheetRef.value?.open(commands);
 }
 
-/**
- * 打开弹窗（新增/编辑）
- */
-async function openDeptDialog(dept?: DeptItem) {
-  formRef.value?.reset();
-  Object.assign(formData, initialFormData);
-  parentSelected.value = "";
-  parentLabel.value = "";
-  dialog.visible = true;
-
-  const data = await DeptAPI.getOptions();
-  parentOptions.value = [{ value: "0", label: "顶级部门" }, ...data];
-
-  if (dept?.id) {
-    formData.id = dept.id;
-    const form = await DeptAPI.getFormData(dept.id);
-    Object.assign(formData, form, { id: dept.id });
-
-    // 编辑时回显上级部门
-    if (form.parentId === 0) {
-      parentSelected.value = "0";
-      parentLabel.value = "顶级部门";
-    } else if (form.parentId) {
-      parentSelected.value = form.parentId;
-      const chain = findOptionChain(data, form.parentId);
-      parentLabel.value = chain ? chain.map((option) => option.label).join("/") : "";
-    }
-  }
-}
-
-/**
- * 新增子部门：按新增流程打开弹窗，并预设上级部门
- */
-function openChildDeptDialog(dept: DeptItem) {
-  openDeptDialog();
-  formData.parentId = dept.id;
-  parentSelected.value = dept.id;
-  parentLabel.value =
-    findOptionChain(treeData.value, dept.id!)
-      ?.map((option) => option.label)
-      .join("/") ||
-    dept.name ||
-    "";
-}
-
-/**
- * 提交表单
- */
-function submitDeptForm() {
-  formRef.value?.validate().then(({ valid }: { valid: boolean }) => {
-    if (!valid) return;
-    isSubmitting.value = true;
-    const action = formData.id ? DeptAPI.update(formData.id, formData) : DeptAPI.create(formData);
-    action
-      .then(() => {
-        toast.success("操作成功");
-        closeDeptDialog();
-        loadDeptList();
-      })
-      .finally(() => {
-        isSubmitting.value = false;
-      });
-  });
-}
-
-/**
- * 关闭弹窗
- */
-function closeDeptDialog() {
-  dialog.visible = false;
-  formRef.value?.reset();
-  Object.assign(formData, initialFormData);
-}
-
-onLoad(() => {
-  loadDeptList();
+const editor = useFormDialog({
+  formRef,
+  formData,
+  initialFormData,
+  permissions: PERM.dept,
+  loadDetail: DeptAPI.getFormData,
+  loadOptions: DeptAPI.getOptions,
+  onOpen: () => {
+    showParentPicker.value = false;
+  },
+  onOptionsLoaded: (options) => {
+    parentOptions.value = [{ value: "0", label: "顶级部门" }, ...options];
+  },
+  create: DeptAPI.create,
+  update: DeptAPI.update,
+  onSubmitted: loadDeptList,
 });
+
+function openChildDeptDialog(parentId: number) {
+  editor.open();
+  formData.parentId = parentId;
+}
+
+onLoad(loadDeptList);
 </script>
 
 <script lang="ts">

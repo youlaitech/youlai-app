@@ -11,7 +11,7 @@
     </view>
 
     <view v-if="isTesting" class="network__loading">
-      <wd-loading color="var(--wot-color-theme)" />
+      <wd-loading color="var(--color-primary)" />
       <text class="network__loading-text">正在测试中...</text>
     </view>
 
@@ -43,6 +43,7 @@
 </template>
 
 <script lang="ts" setup>
+import { computed, ref } from "vue";
 definePage({
   name: "network",
   style: { navigationBarTitleText: "网络检测" },

@@ -1,18 +1,15 @@
 <template>
   <view>
-    <view>
-      <wd-search
-        v-model="queryParams.keywords"
-        placeholder="搜索日志内容"
-        hide-cancel
-        @search="handleSearch"
-      />
-    </view>
+    <wd-search
+      v-model="queryParams.keywords"
+      placeholder="搜索日志内容"
+      hide-cancel
+      @search="reload"
+    />
 
     <!-- 日志列表 -->
     <view class="mt-16rpx">
       <wd-card v-for="item in logs" :key="item.id" @click="openLogDetail(item)">
-        <!-- 主信息行 -->
         <view class="flex-start">
           <view class="flex-1">
             <view class="flex-start mt-12rpx">
@@ -30,7 +27,6 @@
           </view>
         </view>
 
-        <!-- 辅助信息行 -->
         <view class="flex gap-24rpx mt-12rpx">
           <view class="flex-start min-w-0 flex-1">
             <wd-icon name="location" size="16" class="color-text-secondary" />
@@ -40,31 +36,18 @@
           </view>
         </view>
 
-        <!-- 元信息行 -->
         <view class="flex-between mt-16rpx">
-          <text class="item-time">{{ item.createTime }}</text>
-          <view
-            class="item-action"
-            hover-class="item-action--hover"
-            @click.stop="openLogDetail(item)"
-          >
-            <wd-icon name="eye" size="16" class="color-text-secondary" />
-          </view>
+          <text class="text-24rpx color-text-placeholder">{{ item.createTime }}</text>
+          <WorkCardAction icon="eye" @select="openLogDetail(item)" />
         </view>
       </wd-card>
 
-      <wd-loadmore v-if="loadMoreState !== 'idle'" :state="loadMoreState" @reload="retry" />
-      <wd-empty v-else-if="total === 0" icon="search-line" tip="暂无数据" />
+      <WorkListState :state="loadMoreState" :total="total" @retry="retry" />
     </view>
 
     <!-- 详情弹窗 -->
-    <wd-popup
-      v-model="detailDialog.visible"
-      position="bottom"
-      custom-class="popup-bottom"
-      @close="closeLogDetail"
-    >
-      <view class="p-4">
+    <wd-popup v-model="isDetailVisible" position="bottom" custom-class="popup-bottom">
+      <view class="p-32rpx">
         <view class="popup-title">日志详情</view>
         <wd-cell-group border>
           <wd-cell title="操作标题" :value="logDetail.title" />
@@ -88,7 +71,9 @@
           <wd-cell v-if="logDetail.errorMsg" title="错误信息" :value="logDetail.errorMsg" />
         </wd-cell-group>
         <view class="popup-actions">
-          <wd-button type="info" variant="plain" block @click="closeLogDetail">关闭</wd-button>
+          <wd-button type="info" variant="plain" block @click="isDetailVisible = false">
+            关闭
+          </wd-button>
         </view>
       </view>
     </wd-popup>
@@ -96,9 +81,12 @@
 </template>
 
 <script lang="ts" setup>
+import { reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
+import LogAPI, { type LogQuery, type LogItem } from "@/api/log";
 import { usePagedList } from "@/composables/usePagedList";
-import LogAPI, { type LogQuery, LogItem } from "@/api/log";
+import WorkCardAction from "@/subPages/work/components/WorkCardAction.vue";
+import WorkListState from "@/subPages/work/components/WorkListState.vue";
 
 definePage({
   name: "log",
@@ -107,7 +95,6 @@ definePage({
 
 const queryParams = reactive<LogQuery>({ pageNum: 1, pageSize: 10 });
 
-// 分页加载（触底加载 + 下拉刷新统一由 usePagedList 维护）
 const {
   items: logs,
   total,
@@ -118,36 +105,14 @@ const {
 
 // 详情未加载时字段为空，展示层按可选字段读取
 const logDetail = ref<Partial<LogItem>>({});
-const detailDialog = reactive({ visible: false });
+const isDetailVisible = ref(false);
 
-// 搜索触发
-const handleSearch = () => loadLogList();
-
-/**
- * 加载列表（回到第一页）
- */
-function loadLogList() {
-  reload();
-}
-
-/**
- * 打开详情弹窗
- */
 function openLogDetail(item: LogItem) {
   logDetail.value = item;
-  detailDialog.visible = true;
+  isDetailVisible.value = true;
 }
 
-/**
- * 关闭详情弹窗
- */
-function closeLogDetail() {
-  detailDialog.visible = false;
-}
-
-onLoad(() => {
-  loadLogList();
-});
+onLoad(reload);
 </script>
 
 <script lang="ts">

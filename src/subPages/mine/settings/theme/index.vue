@@ -1,79 +1,40 @@
 <template>
-  <view>
-    <!-- 暗黑模式设置 -->
-    <wd-cell-group title="外观模式" border>
-      <wd-cell title="暗黑模式" :value="isDark ? '已开启' : '已关闭'">
-        <wd-switch :model-value="isDark" @change="handleToggleDarkMode" />
-      </wd-cell>
-    </wd-cell-group>
-
-    <!-- 主题色设置 -->
-    <wd-cell-group title="主题色彩" border custom-class="mt-24rpx">
-      <!-- 预设颜色选择 -->
-      <wd-cell title="预设主题色">
-        <template #default>
-          <view class="flex flex-wrap gap-12rpx">
-            <view
-              v-for="(color, index) in themeColorOptions"
-              :key="index"
-              class="color-option"
-              :class="{ 'color-option--active': currentPrimaryColor === color.primary }"
-              :style="{ backgroundColor: color.primary }"
-              @click="handleSelectColor(color)"
-            >
-              <wd-icon
-                v-if="currentPrimaryColor === color.primary"
-                name="check"
-                size="14"
-                color="var(--color-text-inverse)"
-              />
-            </view>
-          </view>
-        </template>
-      </wd-cell>
-
-      <!-- 当前主题色 -->
-      <wd-cell title="当前主题色">
-        <template #default>
-          <view class="flex items-center gap-12rpx">
-            <view
-              class="w-32rpx h-32rpx rounded-full"
-              :style="{ backgroundColor: currentPrimaryColor }"
-            />
-            <text class="text-24rpx color-text-secondary">{{ currentPrimaryColor }}</text>
-          </view>
-        </template>
-      </wd-cell>
-
-      <!-- 自定义颜色 -->
-      <wd-cell title="自定义颜色" is-link @click="openCustomColorInput">
-        <template #icon>
-          <wd-icon name="edit" size="16" class="mr-12rpx" />
-        </template>
-      </wd-cell>
-    </wd-cell-group>
-
-    <!-- 效果预览 -->
-    <wd-cell-group title="效果预览" border custom-class="mt-24rpx">
-      <wd-cell>
-        <template #default>
-          <view class="flex w-full items-center justify-center gap-24rpx py-12rpx">
-            <wd-button size="small">主要按钮</wd-button>
-            <text class="text-28rpx font-500" :style="{ color: currentPrimaryColor }">
-              主题色文本
-            </text>
-            <wd-tag type="primary" size="small">标签</wd-tag>
-          </view>
-        </template>
-      </wd-cell>
-    </wd-cell-group>
-
-    <!-- 操作按钮 -->
-    <view class="mt-32rpx">
-      <wd-button variant="plain" size="large" block @click="handleResetTheme">
-        重置为默认主题
-      </wd-button>
+  <view class="theme">
+    <view class="theme__preview">
+      <view class="theme__caption">当前主题</view>
+      <view class="theme__name">{{ selectedThemeColor.name }}</view>
+      <view class="theme__value">{{ currentPrimaryColor }}</view>
+      <image class="theme__art" src="/static/images/landscape.svg" mode="aspectFit" />
     </view>
+    <view class="theme__panel">
+      <wd-cell title="深色模式" center>
+        <wd-switch :model-value="isDark" @change="toggleThemeMode" />
+      </wd-cell>
+    </view>
+    <view class="theme__panel">
+      <view class="theme__title">主题色</view>
+      <view class="theme__grid">
+        <view
+          v-for="color in themeColorOptions"
+          :key="color.value"
+          class="swatch"
+          :class="{ 'swatch--active': selectedThemeColor.value === color.value }"
+          @click="setThemeColor(color)"
+        >
+          <view class="swatch__color" :style="{ backgroundColor: color.primary }">
+            <wd-icon
+              v-if="selectedThemeColor.value === color.value"
+              name="check"
+              size="18"
+              color="#fff"
+            />
+          </view>
+          <text>{{ color.name }}</text>
+        </view>
+      </view>
+      <wd-cell title="自定义颜色" is-link @click="openCustomColorInput" />
+    </view>
+    <wd-button variant="plain" size="large" block @click="handleResetTheme">恢复默认主题</wd-button>
 
     <!-- 自定义颜色输入弹窗 -->
     <wd-popup v-model="customColorInputVisible" position="bottom" custom-class="popup-bottom">
@@ -100,17 +61,17 @@
               v-model="customColor"
               placeholder="例如: #F53F3F"
               :maxlength="7"
-              custom-class="theme-input"
+              custom-style="flex:1"
             />
           </view>
           <text class="text-24rpx color-text-placeholder mt-12rpx">支持格式：#RGB 或 #RRGGBB</text>
         </view>
 
         <view class="popup-footer">
-          <wd-button type="info" variant="plain" @click="customColorInputVisible = false">
+          <wd-button block type="info" variant="plain" @click="customColorInputVisible = false">
             取消
           </wd-button>
-          <wd-button @click="applyCustomColor">应用</wd-button>
+          <wd-button block @click="applyCustomColor">应用</wd-button>
         </view>
       </view>
     </wd-popup>
@@ -118,6 +79,7 @@
 </template>
 
 <script lang="ts" setup>
+import { computed, ref } from "vue";
 import { useTheme } from "@/composables/useTheme";
 import { useToast, useDialog } from "@wot-ui/ui";
 
@@ -144,13 +106,6 @@ const customColorInputVisible = ref(false);
 
 // 当前生效的主题色主色
 const currentPrimaryColor = computed(() => selectedThemeColor.value.primary);
-
-// 选择预设颜色
-const handleSelectColor = (color: (typeof themeColorOptions)[0]) => {
-  setThemeColor(color);
-  customColor.value = color.primary;
-  toast.success("主题色已更新");
-};
 
 // 打开自定义颜色输入
 const openCustomColorInput = () => {
@@ -190,35 +145,78 @@ const handleResetTheme = async () => {
     // 用户取消
   }
 };
-
-// 切换暗黑模式
-const handleToggleDarkMode = () => {
-  toggleThemeMode();
-  toast.success(`已切换到${isDark.value ? "暗黑" : "浅色"}模式`);
-};
-
-// 页面显示时同步输入框回显（首次进入同样触发）
-onShow(() => {
-  customColor.value = currentPrimaryColor.value;
-});
 </script>
-
-<style lang="scss" scoped>
-.color-option {
+<style scoped lang="scss">
+.theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  padding: 12rpx 0 48rpx;
+}
+.theme__preview,
+.theme__panel {
+  overflow: hidden;
+  background: var(--color-bg-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+.theme__preview {
+  position: relative;
+  padding: 36rpx;
+  background: linear-gradient(120deg, var(--color-primary-soft), var(--color-primary-alpha-20));
+}
+.theme__art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 380rpx;
+  height: 190rpx;
+}
+.theme__caption,
+.theme__value {
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+}
+.theme__name {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.theme__title {
+  padding: 32rpx 32rpx 0;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.theme__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18rpx;
+  padding: 24rpx 32rpx;
+}
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  align-items: center;
+  padding: 24rpx 0;
+  font-size: 26rpx;
+  background: var(--color-fill-1);
+  border: 1px solid transparent;
+  border-radius: 24rpx;
+}
+.swatch--active {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-color: currentColor;
+}
+.swatch__color {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48rpx;
-  height: 48rpx;
-  cursor: pointer;
+  width: 60rpx;
+  height: 60rpx;
   border-radius: 50%;
-
-  &--active {
-    box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.2);
-    transform: scale(1.1);
-  }
 }
-
 .popup-content {
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -242,11 +240,5 @@ onShow(() => {
   gap: 24rpx;
   padding: 24rpx 32rpx;
   border-top: 1rpx solid var(--color-border);
-}
-
-// 自定义颜色输入框：跟随项目填充色与文字色（wot 默认 filled-oppo / text-main）
-:deep(.theme-input) {
-  --wot-input-bg: var(--color-fill-1);
-  --wot-input-inner-color: var(--color-text);
 }
 </style>

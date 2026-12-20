@@ -60,23 +60,27 @@
 | PC 管理端 | [https://admin.youlai.tech](https://admin.youlai.tech) |
 | 在线接口文档 | [https://api.youlai.tech/doc.html](https://api.youlai.tech/doc.html) |
 
-默认账号：`admin` / `123456`
+在线演示账号：`youlai` / `123456`
 
 ## 快速开始
 
 ### 环境要求
 
-- Node.js 18+
-- pnpm 8+
+- Node.js ≥ 22.12.0
+- pnpm 10.34.5
 - 微信开发者工具（运行微信小程序时需要）
 
 ### 安装依赖
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
-> **提示**：`src/pages.json` 是构建产物（由 `pages.config.json` 与各页面的 `definePage` 宏生成），不随仓库提交。克隆项目后如需使用 HBuilderX 等依赖该文件的工具，请先运行一次任意构建或启动命令（如 `pnpm run dev:h5`）生成。请勿手工编辑该文件：页面路由请修改对应页面的 `definePage`，全局配置（tabBar、globalStyle 等）请修改根目录 `pages.config.json`。
+> **提示**：`src/pages.json` 是构建产物（由 `pages.config.ts` 与各页面的 `definePage` 宏生成），不随仓库提交。克隆项目后如需使用 HBuilderX 等依赖该文件的工具，请先运行一次任意构建或启动命令（如 `pnpm run dev:h5`）生成。请勿手工编辑该文件：页面路由请修改对应页面的 `definePage`，全局配置（tabBar、globalStyle 等）请修改根目录 `pages.config.ts`。
+
+首次检查建议按 `pnpm install --frozen-lockfile`、`pnpm build:h5`、`pnpm check`、`pnpm build:mp-weixin` 的顺序执行。先构建可以让模板检查覆盖自动发现的组件。
+
+密码登录默认预填演示账号 `youlai` / `123456`。短信登录的演示手机号与验证码提示由未跟踪的 `.env.development.local` 中的 `VITE_DEMO_MODE=true` 启用。
 
 ### H5 启动
 
@@ -131,10 +135,20 @@ pnpm run build:mp-weixin
 | `pnpm run build:mp-weixin` | 构建微信小程序生产包 |
 | `pnpm run dev:app` | 启动 App 开发编译 |
 | `pnpm run build:app` | 构建 App 生产包 |
-| `pnpm run type-check` | TypeScript 类型检查 |
+| `pnpm run type-check` | TypeScript 与 Vue 模板检查 |
+| `pnpm test` | 运行回归测试 |
+| `pnpm check` | 类型、测试、ESLint、Prettier 和 Stylelint 全量检查 |
 | `pnpm run lint:eslint` | ESLint 检查并修复 |
 | `pnpm run lint:prettier` | Prettier 格式化 |
 | `pnpm run lint:stylelint` | Stylelint 检查并修复 |
+
+## 开发约定
+
+- 页面独占组件放在同级 `components/`，工作台复用组件放在 `src/subPages/work/components/`。业务脚本显式导入依赖，避免类型检查依赖本地生成文件。
+- 同一业务的多个页面共用逻辑时，优先放在最近的公共目录。例如工作台的确认与刷新由 `useWorkActions` 处理，具体权限、提示语和接口由页面决定。
+- 方法用动词描述行为，如 `loadMenuList`、`openProfileEditor`。布尔状态用 `is`、`has`、`can` 表达含义。注释优先解释业务限制、异步时序和平台差异。
+- 组件结构、交互状态用 scoped SCSS 和 BEM，简单对齐、间距用 UnoCSS，同一属性只在一处定义。颜色与间距优先复用 `src/styles/theme.scss`。
+- Wot UI 公共主题通过 `ConfigProviderThemeVars` 配置。局部调整优先使用公开属性、插槽和主题变量，避免依赖内部选择器。
 
 ## 目录结构
 
@@ -161,6 +175,7 @@ youlai-app/
 │   ├── main.ts                   # 应用入口文件
 │   ├── manifest.json             # uni-app 应用配置
 │   └── pages.json                # 页面和导航配置
+├── tests/                        # 组合式函数与主题回归测试
 ├── package.json                  # 依赖和脚本
 ├── pages.config.ts               # 页面生成配置
 ├── unocss.config.ts              # UnoCSS 配置

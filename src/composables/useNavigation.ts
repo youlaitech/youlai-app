@@ -1,9 +1,11 @@
+import { useToast } from "@wot-ui/ui";
 import { ensureAuthenticated } from "@/utils/auth";
 
 // 导航目标：kind 区分站内路由与站外链接，url 为空表示功能未开放
 interface NavTarget {
   kind: "route" | "link";
   url?: string;
+  requiresAuth?: boolean;
 }
 
 /**
@@ -27,11 +29,11 @@ export function useNavigation() {
       return;
     }
 
-    if (!ensureAuthenticated()) return;
+    if (target.requiresAuth !== false && !ensureAuthenticated()) return;
 
     if (target.kind === "link") {
       // #ifdef H5
-      window.open(target.url, "_blank");
+      window.open(target.url, "_blank", "noopener,noreferrer");
       // #endif
       // #ifndef H5
       uni.navigateTo({

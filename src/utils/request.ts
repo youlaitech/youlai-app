@@ -144,6 +144,8 @@ function expireSession(): void {
     Storage.remove(USER_INFO_KEY);
   }
   if (isRedirecting401) return;
+  const pages = getCurrentPages();
+  if (pages[pages.length - 1]?.route === "pages/login/index") return;
   isRedirecting401 = true;
   uni.navigateTo({
     url: "/pages/login/index",

@@ -2,7 +2,7 @@ import { defineConfig, type UserConfig, type ConfigEnv, loadEnv } from "vite";
 import uni from "@dcloudio/vite-plugin-uni";
 import AutoImport from "unplugin-auto-import/vite";
 import UniLayouts from "@uni-helper/vite-plugin-uni-layouts";
-import UniPages from "@uni-helper/vite-plugin-uni-pages";
+import UniPages, { PageContext } from "@uni-helper/vite-plugin-uni-pages";
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -35,6 +35,16 @@ function WotUIResolver(): ComponentResolver {
 }
 
 export default defineConfig(async ({ mode }: ConfigEnv): Promise<UserConfig> => {
+  const pageOptions = {
+    dts: "src/types/uni-pages.d.ts",
+    subPackages: ["src/subPages"],
+    exclude: ["**/components/**/*.*"],
+  };
+  // uni 在 configResolved 之前判断是否启用多页路由，首次 H5 构建不能读到单页占位文件
+  if (process.env.UNI_PLATFORM === "h5") {
+    await new PageContext(pageOptions).updatePagesJSON();
+  }
+
   const UnoCss = await import("unocss/vite").then((i) => i.default);
   const env = loadEnv(mode, process.cwd());
   const isProd = mode === "production";
@@ -91,18 +101,11 @@ export default defineConfig(async ({ mode }: ConfigEnv): Promise<UserConfig> => 
       // make sure put it before `Uni()`
       UnoCss(),
       UniLayouts(),
-      UniPages({
-        dts: "src/types/uni-pages.d.ts",
-        subPackages: ["src/subPages"],
-        /**
-         * 排除的页面，相对于 dir 和 subPackages
-         * @default []
-         */
-        exclude: ["**/components/**/*.*"],
-      }),
+      UniPages(pageOptions),
       Components({
         resolvers: [WotUIResolver()],
         dirs: ["src/components"],
+        deep: false,
         dts: "src/types/components.d.ts",
       }),
 
