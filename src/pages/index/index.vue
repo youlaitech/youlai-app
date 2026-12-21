@@ -257,6 +257,15 @@ onScopeDispose(() => {
 
 // onShow 首次进入同样触发，统一在此加载统计数据（切回 tab 时自动刷新）
 onShow(() => {
+  // #ifdef H5
+  // uni-app 切换标签时会恢复默认标题，仅演示站首页沿用分享标题。
+  const title = document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content;
+  if (title) {
+    requestAnimationFrame(() => {
+      if (pageVisible) document.title = title;
+    });
+  }
+  // #endif
   const date = dayjs();
   today.value = date.format("M月D日") + "  星期" + "日一二三四五六"[date.day()];
   pageVisible = true;

@@ -19,9 +19,9 @@
 <div align="center">
 
 [![在线预览](https://img.shields.io/badge/在线预览-2D8CF0?style=for-the-badge\&logo=google-chrome\&logoColor=white)](https://app.youlai.tech)
-[![项目文档](https://img.shields.io/badge/项目文档-8B5CF6?style=for-the-badge\&logo=gitbook\&logoColor=white)](https://www.youlai.tech/docs/app/)
+[![项目文档](https://img.shields.io/badge/项目文档-8B5CF6?style=for-the-badge\&logo=gitbook\&logoColor=white)](https://www.youlai.tech/docs/mobile/youlai-app/)
 [![配套后端](https://img.shields.io/badge/配套后端-19BE6B?style=for-the-badge)](https://www.youlai.tech/docs/server/)
-[![PC 管理端](https://img.shields.io/badge/PC%20管理端-00B4D8?style=for-the-badge)](https://www.youlai.tech/docs/element/)
+[![PC 管理端](https://img.shields.io/badge/PC%20管理端-00B4D8?style=for-the-badge)](https://www.youlai.tech/docs/web/vue3-element-admin/)
 
 </div>
 
@@ -62,7 +62,7 @@
 | 类型 | 地址 |
 |:-----|:-----|
 | H5 预览 | [https://app.youlai.tech](https://app.youlai.tech) |
-| 官方文档 | [https://www.youlai.tech/docs/app/](https://www.youlai.tech/docs/app/) |
+| 官方文档 | [https://www.youlai.tech/docs/mobile/youlai-app/](https://www.youlai.tech/docs/mobile/youlai-app/) |
 | PC 管理端 | [https://admin.youlai.tech](https://admin.youlai.tech) |
 | 在线接口文档 | [https://api.youlai.tech/doc.html](https://api.youlai.tech/doc.html) |
 

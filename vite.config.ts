@@ -98,6 +98,22 @@ export default defineConfig(async ({ mode }: ConfigEnv): Promise<UserConfig> => 
       exclude: ["vue-demi"],
     },
     plugins: [
+      // 仅官方 H5 演示站声明 app.youlai.tech，避免覆盖其他部署的规范地址。
+      mode === "youlai" &&
+        process.env.UNI_PLATFORM === "h5" && {
+          name: "youlai-demo-seo",
+          enforce: "post",
+          transformIndexHtml: {
+            order: "post",
+            handler(html) {
+              const seo = readFileSync(resolve(__dirname, "seo.youlai.html"), "utf8");
+              const split = seo.indexOf("<noscript>");
+              return html
+                .replace(/<title>.*?<\/title>/, seo.slice(0, split).trim())
+                .replace("<body>", "<body>\n    " + seo.slice(split).trim());
+            },
+          },
+        },
       // make sure put it before `Uni()`
       UnoCss(),
       UniLayouts(),
